@@ -160,14 +160,6 @@
   "navbar": {
     "links": [
       {
-        "label": "Aria Wallet",
-        "href": "https://aria.orchestralabs.org"
-      },
-      {
-        "label": "Bridge Router",
-        "href": "https://orchestralabs.org/routing"
-      },
-      {
         "label": "Request API access",
         "href": "mailto:dblackstone@orchestralabs.org?subject=Bridge%20Router%20API%20access"
       }
