@@ -1,0 +1,2 @@
+/* Hide the footer badge */
+a[href*="utm_campaign=poweredBy"], #powered-by, .powered-by { display: none !important; }
