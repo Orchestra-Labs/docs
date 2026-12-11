@@ -1,0 +1,130 @@
+---
+title: "Backup and recovery"
+description: "Back up your recovery phrase and restore your Aria wallet."
+---
+
+## Overview
+
+Your recovery phrase is the master key to your wallet. It's the only way to get back in if you lose your device, uninstall the extension or forget your password.
+
+<Warning>
+  If you lose your recovery phrase and can't open your wallet, your funds are lost for good. No one, including Aria, can recover them for you.
+</Warning>
+
+## View your recovery phrase
+
+You can view your recovery phrase again from the wallet's settings, for example to make a new backup. A Ledger wallet keeps its keys on the device, so Aria has no phrase to show for it and the option doesn't appear.
+
+<Steps>
+  <Step title="Open Settings">
+    Open **Settings** in the wallet.
+  </Step>
+  <Step title="Select View Passphrase">
+    In the **Security & Privacy** section, select **View Passphrase**.
+  </Step>
+  <Step title="Enter your password">
+    Enter your wallet password and click **Show recovery phrase**. Wrong tries here count toward the same limit as the unlock screen, and after too many Aria makes you wait before trying again.
+  </Step>
+  <Step title="Write it down">
+    Your recovery phrase appears. Write it down carefully and store it securely.
+  </Step>
+</Steps>
+
+<Warning>
+  Only view your recovery phrase somewhere private. Make sure no one can see your screen and no camera is recording.
+</Warning>
+
+## Backup methods
+
+There are several ways to back up your recovery phrase. Use more than one, so a single loss doesn't lock you out.
+
+<AccordionGroup>
+  <Accordion title="Paper backup (recommended)">
+    Write your phrase on paper and store it somewhere secure, such as a safe or a safety deposit box.
+
+    - Use acid-free paper so it lasts.
+    - Store it in a waterproof container.
+    - Keep copies in different places.
+  </Accordion>
+  <Accordion title="Metal backup (most durable)">
+    Engrave or stamp your phrase onto a metal plate. This protects it from fire and water.
+
+    - Steel or titanium plates are available online.
+    - They survive house fires and floods.
+    - They last for decades.
+  </Accordion>
+  <Accordion title="Digital storage (not recommended)">
+    Storing your phrase digitally puts it at risk. Avoid:
+
+    - Text files on your computer
+    - Cloud storage (Google Drive, iCloud, Dropbox)
+    - Email drafts or messages
+    - Screenshots or photos
+    - Password managers, unless they are built for seed phrases
+  </Accordion>
+</AccordionGroup>
+
+## Restore your wallet
+
+To restore your wallet on a new device or after reinstalling the extension:
+
+<Steps>
+  <Step title="Install Aria Wallet">
+    Install it from the Chrome Web Store. See [Installation](/aria/getting-started/installation).
+  </Step>
+  <Step title="Choose Import existing">
+    Click **Import existing** on the welcome screen.
+  </Step>
+  <Step title="Enter your recovery phrase">
+    Enter your 12 or 24 words.
+  </Step>
+  <Step title="Create a password">
+    Set a new password for this device.
+  </Step>
+  <Step title="Done">
+    Aria derives your addresses from the phrase and loads your balances.
+  </Step>
+</Steps>
+
+<Tip>
+  You can import the same recovery phrase on several devices. They share the same blockchain accounts, so a transaction made on one shows on all of them.
+</Tip>
+
+## Lost your phrase?
+
+<AccordionGroup>
+  <Accordion title="If you can still open your wallet">
+    1. Open your wallet now.
+    2. Go to **Settings → Security & Privacy → View Passphrase**.
+    3. Write down your phrase and store it securely.
+    4. Make a proper backup with the methods above.
+  </Accordion>
+  <Accordion title="If you can't open your wallet">
+    Without your recovery phrase, there is no way to get back into your wallet. This is how blockchain wallets work: only the person holding the recovery phrase can reach the funds.
+  </Accordion>
+</AccordionGroup>
+
+<Warning>
+  Be wary of anyone who says they can recover your wallet without your phrase. These are always scams. No legitimate service can recover a wallet without the recovery phrase.
+</Warning>
+
+## Security best practices
+
+<Columns cols={2}>
+  <Card title="Do" icon="check">
+    - Write your phrase on paper or metal
+    - Store copies in several secure places
+    - Test your backup by restoring on a test device
+    - Keep backups away from your computer
+    - Use a strong, unique wallet password
+    - Turn on the auto-lock timer
+  </Card>
+  <Card title="Don't" icon="xmark">
+    - Store your phrase digitally
+    - Take screenshots of your phrase
+    - Share your phrase with anyone
+    - Enter your phrase on any website
+    - Store your phrase and password together
+    - Use an easy-to-guess password
+  </Card>
+</Columns>

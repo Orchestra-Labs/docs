@@ -1,0 +1,341 @@
+---
+title: "EVM chains"
+description: "Use Aria with Ethereum and EVM-compatible chains through EIP-6963 and window.ethereum."
+---
+
+## Overview
+
+Aria supports Ethereum and EVM-compatible chains through the standard Ethereum provider interface, so libraries such as ethers.js and web3.js work with it.
+
+Aria's provider follows EIP-1193, so it works with dApps built for MetaMask or other Ethereum wallets. The provider sets `isAria: true`, and also `isMetaMask: true` for dApps that only look for MetaMask.
+
+Aria announces itself through EIP-6963, the multi-wallet discovery standard, as **Aria Wallet** with the rdns `org.orchestralabs.aria`, whatever other wallets are installed. The same provider is always at `window.aria.ethereum`, and Aria sets `window.ethereum` to it when no other wallet holds it. Prefer EIP-6963: with MetaMask or Trust installed, `window.ethereum` is usually theirs. See [Alongside other wallets](/aria/developers/other-wallets).
+
+## Supported chains
+
+Aria supports the EVM chains in its registry, including:
+
+| Mainnets | Chain ID |
+| --- | --- |
+| Ethereum | 1 |
+| Polygon | 137 |
+| Arbitrum One | 42161 |
+| Optimism | 10 |
+| Base | 8453 |
+| Avalanche C-Chain | 43114 |
+| BNB Smart Chain | 56 |
+
+| Testnets | Chain ID |
+| --- | --- |
+| Sepolia | 11155111 |
+| Holesky | 17000 |
+| Polygon Amoy | 80002 |
+| Arbitrum Sepolia | 421614 |
+| Base Sepolia | 84532 |
+
+Each site has its own network. A site starts on Ethereum mainnet and stays on the network it last switched to. To ask for another network, use `wallet_switchEthereumChain`, or `wallet_addEthereumChain` for one Aria doesn't know (see [Adding networks](#adding-networks)).
+
+## Connecting
+
+Find Aria through EIP-6963, then connect with the standard Ethereum provider methods:
+
+```javascript
+// Find Aria among the installed wallets
+function findAria(timeoutMs = 500) {
+  return new Promise((resolve) => {
+    const onAnnounce = (event) => {
+      if (event.detail.info.rdns === "org.orchestralabs.aria") {
+        window.removeEventListener("eip6963:announceProvider", onAnnounce);
+        resolve(event.detail.provider);
+      }
+    };
+    window.addEventListener("eip6963:announceProvider", onAnnounce);
+    window.dispatchEvent(new Event("eip6963:requestProvider"));
+    setTimeout(() => resolve(null), timeoutMs);
+  });
+}
+
+const ariaProvider = await findAria();
+if (!ariaProvider) {
+  alert("Please install Aria Wallet");
+  return;
+}
+
+// Request account access
+const accounts = await ariaProvider.request({
+  method: "eth_requestAccounts"
+});
+
+const userAddress = accounts[0];
+console.log("Connected:", userAddress);
+```
+
+`eth_requestAccounts` shows the connect screen unless the user already approved your site in this browser session, in any chain family, or turned **Skip connection prompts** on in Aria's Default Behavior. See [Connecting to sites](/aria/connecting-to-sites).
+
+The examples on this page use `ariaProvider` from `findAria()`.
+
+### Using ethers.js
+
+Pass the provider to ethers.js:
+
+```javascript
+import { ethers } from "ethers";
+
+async function connectWithEthers() {
+  // findAria() is in the example above
+  const ariaProvider = await findAria();
+  if (!ariaProvider) {
+    throw new Error("Please install Aria Wallet");
+  }
+
+  // Create a BrowserProvider using Aria
+  const provider = new ethers.BrowserProvider(ariaProvider);
+
+  // Request account access
+  await provider.send("eth_requestAccounts", []);
+
+  // Get the signer
+  const signer = await provider.getSigner();
+  const address = await signer.getAddress();
+
+  console.log("Connected:", address);
+  return { provider, signer, address };
+}
+```
+
+## Ethereum provider
+
+Aria's Ethereum provider supports these methods:
+
+| Method | Description |
+| --- | --- |
+| `eth_requestAccounts` | Connect the site; returns `[address]` |
+| `eth_accounts` | The site's accounts: empty until it connects in this browser session, or while the wallet is locked |
+| `wallet_requestPermissions` | EIP-2255: connect the site for `eth_accounts` (the only permission Aria grants) |
+| `wallet_getPermissions` | EIP-2255: the site's `eth_accounts` permission, or an empty list |
+| `wallet_revokePermissions` | EIP-2255: revoking `eth_accounts` disconnects the site, as removing it in Connected Apps does |
+| `eth_chainId` | The site's current chain ID, in hex |
+| `net_version` | The site's current chain ID as a decimal string |
+| `eth_sendTransaction` | Sign and send a transaction; returns the hash |
+| `eth_signTransaction` | Sign a transaction without sending it; returns the signed transaction |
+| `personal_sign` | Sign a message. `params` is `[message, address]`. A `0x` hex message is signed as the bytes it encodes. |
+| `eth_signTypedData_v4` | Sign EIP-712 typed data. `params` is `[address, typedData]`, where `typedData` is a JSON string or an object. |
+| `wallet_switchEthereumChain` | Switch the site to a different chain |
+| `wallet_addEthereumChain` | Add a chain Aria doesn't know |
+
+Read-only calls go to the chain's RPC through Aria: `eth_blockNumber`, `eth_getBalance`, `eth_getCode`, `eth_getStorageAt`, `eth_getTransactionCount`, `eth_getBlockByNumber`, `eth_getBlockByHash`, `eth_getTransactionByHash`, `eth_getTransactionReceipt`, `eth_call`, `eth_estimateGas`, `eth_gasPrice`, `eth_feeHistory` and `eth_maxPriorityFeePerGas`.
+
+Any other method, including `eth_sign`, `eth_signTypedData` and `eth_signTypedData_v3`, fails with error -32601.
+
+The provider also has the legacy `enable()`, `send(method, params)` and `sendAsync(payload, callback)`, and the properties `chainId`, `networkVersion`, `selectedAddress` and `isConnected()`.
+
+<Note>
+  Signing needs a connected site (error 4100 otherwise). The address in `personal_sign` and `eth_signTypedData_v4` must be the wallet's (-32602 otherwise). Aria also refuses, with -32602, a transaction whose `chainId`, or typed data whose domain `chainId`, isn't the site's current chain: switch chains first. A rejected request fails with 4001. Requests time out in the page after 3 minutes, and an approval screen closes after 2.
+</Note>
+
+## Transactions
+
+Send ETH and call smart contracts with ethers.js:
+
+### Send ETH
+
+```javascript
+import { ethers } from "ethers";
+
+async function sendEth() {
+  const provider = new ethers.BrowserProvider(ariaProvider);
+  const signer = await provider.getSigner();
+
+  // Send 0.1 ETH
+  const tx = await signer.sendTransaction({
+    to: "0xRecipientAddress...",
+    value: ethers.parseEther("0.1"),
+  });
+
+  console.log("Transaction hash:", tx.hash);
+
+  // Wait for confirmation
+  const receipt = await tx.wait();
+  console.log("Confirmed in block:", receipt.blockNumber);
+
+  return receipt;
+}
+```
+
+### Interact with contracts
+
+```javascript
+import { ethers } from "ethers";
+
+// ERC-20 ABI (minimal)
+const ERC20_ABI = [
+  "function balanceOf(address) view returns (uint256)",
+  "function transfer(address to, uint256 amount) returns (bool)",
+  "function symbol() view returns (string)",
+  "function decimals() view returns (uint8)"
+];
+
+async function interactWithToken() {
+  const provider = new ethers.BrowserProvider(ariaProvider);
+  const signer = await provider.getSigner();
+
+  // Connect to a token contract
+  const tokenAddress = "0xTokenAddress...";
+  const contract = new ethers.Contract(tokenAddress, ERC20_ABI, signer);
+
+  // Read token info
+  const symbol = await contract.symbol();
+  const decimals = await contract.decimals();
+  const balance = await contract.balanceOf(await signer.getAddress());
+
+  console.log(`Balance: ${ethers.formatUnits(balance, decimals)} ${symbol}`);
+
+  // Transfer tokens
+  const tx = await contract.transfer(
+    "0xRecipient...",
+    ethers.parseUnits("10", decimals)
+  );
+  await tx.wait();
+
+  return tx;
+}
+```
+
+## Message signing
+
+Sign messages for sign-in or other off-chain uses:
+
+```javascript
+import { ethers } from "ethers";
+
+async function signMessage() {
+  const provider = new ethers.BrowserProvider(ariaProvider);
+  const signer = await provider.getSigner();
+
+  // Sign a simple message
+  const message = "Hello from Aria Wallet!";
+  const signature = await signer.signMessage(message);
+
+  console.log("Signature:", signature);
+
+  // Verify the signature
+  const recoveredAddress = ethers.verifyMessage(message, signature);
+  console.log("Recovered address:", recoveredAddress);
+
+  return signature;
+}
+
+async function signTypedData() {
+  const provider = new ethers.BrowserProvider(ariaProvider);
+  const signer = await provider.getSigner();
+
+  // EIP-712 typed data; chainId must be the site's current chain
+  const domain = {
+    name: "My dApp",
+    version: "1",
+    chainId: 1,
+    verifyingContract: "0x..."
+  };
+
+  const types = {
+    Person: [
+      { name: "name", type: "string" },
+      { name: "wallet", type: "address" }
+    ]
+  };
+
+  const value = {
+    name: "Alice",
+    wallet: "0x..."
+  };
+
+  const signature = await signer.signTypedData(domain, types, value);
+  return signature;
+}
+```
+
+## Adding networks
+
+Switch the site to another chain, or add a chain Aria doesn't know.
+
+- `wallet_switchEthereumChain` needs a connected site (error 4100 otherwise). It switches without a screen, for chains in Aria's registry or added before. For any other chain it fails with error 4902.
+- `wallet_addEthereumChain` returns `null` at once for a chain Aria already knows. For any other chain it shows the user an **Add Network** screen, and records the chain ID once approved (4001 if rejected). It doesn't switch the site to the chain: call `wallet_switchEthereumChain` after it.
+- Called before the site connects, `wallet_addEthereumChain` also sets the network the connect screen names, if the connect request follows within 5 seconds. The site connects on that network.
+
+<Warning>
+  Aria reaches EVM chains only through the RPCs in its registry. It doesn't use the `rpcUrls` your site sends, so on an added chain that isn't in the registry, calls that need the network fail with error 4901. `personal_sign` and `eth_signTypedData_v4` still work there, since they need no network.
+</Warning>
+
+```javascript
+async function addNetwork() {
+  try {
+    await ariaProvider.request({
+      method: "wallet_addEthereumChain",
+      params: [{
+        chainId: "0x89", // 137 in hex (Polygon)
+        chainName: "Polygon Mainnet",
+        nativeCurrency: {
+          name: "MATIC",
+          symbol: "MATIC",
+          decimals: 18
+        },
+        rpcUrls: ["https://polygon-rpc.com"],
+        blockExplorerUrls: ["https://polygonscan.com"]
+      }]
+    });
+    console.log("Network added successfully");
+  } catch (error) {
+    console.error("Failed to add network:", error);
+  }
+}
+
+async function switchNetwork(chainId) {
+  try {
+    await ariaProvider.request({
+      method: "wallet_switchEthereumChain",
+      params: [{ chainId }]
+    });
+  } catch (error) {
+    // If the chain hasn't been added, add it, then switch
+    if (error.code === 4902) {
+      await addNetwork();
+      await ariaProvider.request({
+        method: "wallet_switchEthereumChain",
+        params: [{ chainId }]
+      });
+    }
+  }
+}
+```
+
+### Event listeners
+
+Aria fires the standard EIP-1193 events:
+
+| Event | When |
+| --- | --- |
+| `connect` | The provider first learns this site's chain, with `{ chainId }` |
+| `chainChanged` | Your site switches chains with `wallet_switchEthereumChain`, in the tab that asked |
+| `accountsChanged` | Your site connects (in each of its open tabs), the user switches wallets in Aria, or the user removes your site (an empty list) |
+| `disconnect` | A request fails because Aria was reloaded or removed (code `4900`) |
+
+```javascript
+const provider = ariaProvider; // from EIP-6963, or window.ethereum
+
+provider.on("chainChanged", (chainId) => {
+  console.log("Chain changed to:", parseInt(chainId, 16));
+  // Recommended: reload the page on chain change
+  window.location.reload();
+});
+
+provider.on("accountsChanged", (accounts) => {
+  if (accounts.length === 0) showConnectButton();
+  else setAccount(accounts[0]);
+});
+
+provider.on("disconnect", () => showConnectButton());
+```
+
+<Warning>
+  When the chain changes, reload your app so all state is updated. Some dApps break if they don't handle chain changes.
+</Warning>

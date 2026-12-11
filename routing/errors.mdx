@@ -1,0 +1,64 @@
+---
+title: "Errors"
+description: "Error shapes, codes and what to do about each."
+---
+
+## The error shape
+
+Most errors return this body:
+
+```json
+{
+  "success": false,
+  "error": "No route exists between uatom on cosmoshub-4 and ...",
+  "code": "NO_BRIDGE_PATH",
+  "retryable": true,
+  "details": { "fromChain": "cosmoshub-4", "toChain": "eip155:1" }
+}
+```
+
+`error` explains the problem in words. `code` is stable and safe to branch on. `retryable` says whether the same request may work later. `details` adds context when there is some.
+
+Some tracking endpoints answer with a shorter body, `success` and `error` only. Branch on the HTTP status for those.
+
+A few failures answer 200 with `success` false instead of an error status: a failed broadcast on `/transaction/submit` and `/transaction/submit-signatures`, a bad signature or expired payload on `/transaction/submit-signatures`, and a payload `/transaction/prepare` couldn't make. Always check `success`.
+
+## Codes
+
+| Code | HTTP | Meaning | What to do |
+| --- | --- | --- | --- |
+| `INVALID_AMOUNT` | 400 | A field is missing or malformed. Despite its name, this covers any bad field, not only amounts, and an amount below the dust threshold. | Fix the request. `error` names the field. |
+| `INVALID_ADDRESS` | 400 | An address doesn't match its chain, or a cross-ecosystem route has no `receiverAddress`. | Fix the address. |
+| `INVALID_FEE_LEVEL` | 400 | `feeLevel` isn't `low`, `average` or `high`. This body has no `details`. | Fix or leave out `feeLevel`. |
+| `NO_ROUTE_FOUND` | 404 | A token isn't known, a token is no longer supported, or no route exists. | Check the chain and token. |
+| `SOURCE_NOT_IN_GRAPH` | 404 | The source token isn't in the routing graph. | Check `fromChain` and `fromToken`. |
+| `DESTINATION_NOT_IN_GRAPH` | 404 | The destination token isn't in the routing graph. | Check `toChain` and `toToken`. |
+| `NO_BRIDGE_PATH` | 404 | No bridge or IBC path connects the two. | Try another token or chain. |
+| `MAX_HOPS_EXCEEDED` | 404 | Every route needs more steps than `maxHops`. | Raise `maxHops` or route through a common token. |
+| `BELOW_MINIMUM_RECEIVED` | 404 | Every route delivers less than `minimumReceived`. | Send more or lower the minimum. |
+| `ESTIMATION_FAILED` | 404 | Routes exist but no swap or bridge on them could be quoted right now. | Retry shortly. |
+| `INSUFFICIENT_BALANCE` | 404 | On every route, the amount can't cover some step's fees, gas or bridge minimum, or the wallet lacks gas on a chain it signs on. `details.steps` flags the steps that fall short, and `details.minimumFromAmount` is the least amount that would work, when known. Not retryable as is. | Send more, or add gas on the chain named. |
+| `ROUTE_REFUSED` | 404 | From `/routes/find`: a token's details disagree between sources, so it can't be quoted safely. | Try another token. |
+| `QUOTE_NOT_FOUND` | 404 | No stored route or built transactions match, or the quote expired before prepare. | Find routes or build again. |
+| `QUOTE_EXPIRED` | 410 | The route's quote expired or is no longer stored, or a swap price moved past what the quote allows. | Find routes again. |
+| `BUILD_FAILED` | 400 | The route sent differs from the stored quote, the wallet lacks gas for a later signing, or a continuation transaction couldn't be built. | Send the route exactly as returned, add gas, or pick another route. |
+| `ROUTE_REFUSED` | 422 | From the build: a bridge, swap venue or step refused this route. | Build the next route in the list. |
+| `SIGNER_INFO_MISSING` | 400 | Preparing the signing payloads failed. | Check `chainSigners` and `signerInfo`. |
+| `DUPLICATE_SUBMISSION` | 409 | The route was already submitted by another address or is being submitted now, or the stranded route it continues was already continued. | Follow the route's progress. |
+| `BROADCAST_FAILED` | 400 | Submitting failed unexpectedly. | Check the route's progress before retrying. |
+| `INTERNAL_ERROR` | 500 | Something failed on the server. | Retry later. |
+
+## Other statuses
+
+| HTTP | Body | Meaning |
+| --- | --- | --- |
+| 400 | `error` "Bad request", `message` "Malformed JSON" | The body isn't valid JSON. |
+| 401 | `success` false, `error` | A signed proof is missing or invalid. See [Access and headers](/routing/access). |
+| 404 | `error` "Not found" | No such endpoint. |
+| 409 | `success` false, `error` | A fee retry that isn't awaiting a signature. |
+| 413 | `error` "Payload too large" | The body is over 50 KB. |
+| 426 | `code` "UPDATE_REQUIRED", `minimum`, `storeUrl` | Only when Aria's version headers are sent with an old version. |
+| 429 | `error` "Too Many Requests", `message`, `retryAfter` | Rate limit reached. See [Rate limits](/routing/rate-limits). |
+| 500 | `success` false, `error` | Some tracking endpoints, on an unexpected failure. |
+| 502 | `success` false, `error` | A bridge's status service could not be read. |
+| 503 | Health body | The routing graph is still being built after a restart. |

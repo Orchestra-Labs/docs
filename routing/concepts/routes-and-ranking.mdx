@@ -1,0 +1,68 @@
+---
+title: "Routes and ranking"
+description: "How routing finds routes, how it orders them, and how long a quote lasts."
+---
+
+## What a route is
+
+A route is the path a token takes from one chain to another. It has one or more steps, and each step is a swap, a bridge, an IBC transfer or a plain transfer.
+
+Routing builds routes itself from a graph of chains, tokens, bridges and swap venues. Each request returns up to three routes, so the user can choose and so a route that fails to build has a fallback.
+
+## How routes are ranked
+
+The default mode is `cost`. Routes are sorted in this order:
+
+1. Paths that failed the last time they were tried go below the rest.
+2. Routes where every step has a live quote go above routes with a step priced from market rates instead (`unquotedSteps`).
+3. Within each group:
+   - in send mode (`fromAmount`), by the quoted output less the gas on every chain the route touches, priced in the output token;
+   - in receive mode (`toAmount`), by the least the user spends: the input plus the gas on every chain, priced in the input token.
+
+Slippage tolerance is not subtracted. It is a ceiling on what the user can lose, not an expected loss.
+
+## Ties
+
+Routes within 0.25% of the best are a tie. A tie goes to the path that worked last time, then to a route with `exactOutput` true, then to the route with fewer steps, then to the faster one.
+
+In `cost` mode with `fromAmount`, routing also drops a detour: a route that another fully quoted route matches or beats in fewer steps.
+
+## Speed mode
+
+Send `"optimizationMode": "speed"` to get the faster routes first instead. The output and gas ranking above does not apply in this mode.
+
+## Gas checks
+
+Routing checks that the wallet can pay gas for every transaction it will sign after the first. It reads the user's balances on the source chain at `userAddress`, and on other chains where it knows or can derive the user's address: from `userAddresses`, from `chainSigners`, or, on Cosmos chains, from a Cosmos sender's address. If you send `walletBalances`, routing uses those instead of reading the chains. A chain with no known address is not checked; the route's `warnings` say how much gas it will need there, and the build checks it.
+
+A route whose later signings the wallet can't pay for, and that routing can't supply gas for, is dropped. If that drops every route, routing searches once more around the chains that lack gas. If nothing is left, the request fails with `INSUFFICIENT_BALANCE` and `details.steps` names the missing gas.
+
+**Gas top-ups.** On routes that start on Osmosis and move funds over IBC to another Cosmos chain, routing can buy that chain's gas token with a slice of the amount sent and deliver it in the first transaction. The route lists these in `gasTopUps`, and a step's `feeCosts` shows a `Gas Top-Up` line. The slice comes out of the amount, like the fees.
+
+## Fee level
+
+`feeLevel` (`low`, `average` or `high`, default `average`) sets how the gas of the transactions routing builds is priced, and so the gas each route sets aside. On EVM chains it moves the priority fee percentile and the base fee multiplier. On Cosmos chains it scales the live gas price, or picks the chain's low, average or high price. On Solana it sets the priority level of Jupiter swaps.
+
+## How long a quote lasts
+
+Each route has an `expiresAt`. Build it before then, or find routes again.
+
+| Route | Quote lasts |
+| --- | --- |
+| Simple, no bridge | 2 minutes |
+| With a bridge step | 5 minutes |
+| 4 or more steps | 10 minutes |
+
+Compare `expiresAt` with the response's `serverTimestamp`, not with your own clock.
+
+## Slippage and hops
+
+`slippageTolerance` is a percent and defaults to 1. A value below 0.1 or above 20 is refused. Each route also has its own ceiling from its steps: 3 for each swap, 1.5 for each bridge and 0.1 for each IBC transfer, added up. A tolerance above it is accepted, with a `slippageWarning` on the route. `minimumToAmount` on each route is the least that arrives within the tolerance.
+
+`maxHops` limits the number of steps. It defaults to 5 and can be up to 20. A value outside that range is ignored.
+
+## Naming chains and tokens
+
+Chains are CAIP-2 IDs such as `eip155:1` and `cosmos:osmosis-1`, or plain chain IDs such as `osmosis-1`. For Bitcoin and Solana, `bitcoin` and `solana` also work.
+
+A token can be a string: a contract address, a denom, a symbol or a CoinGecko ID. A string that matches several tokens is resolved by routing. To name a token exactly, send an object with its `denom` and `chainId`.

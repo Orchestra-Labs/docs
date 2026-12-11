@@ -1,0 +1,73 @@
+---
+title: "Status tracking"
+description: "Follow a submitted route until the funds arrive, and move them on if a step fails."
+---
+
+## Route progress
+
+`GET /transaction/recovery/{routeId}?userAddress=...` returns the route's execution state. Poll it after submitting. It needs a signed proof of `userAddress` in `X-Identity-Auth`; see [Access and headers](/routing/access#signed-proofs). The same proof can be reused until it expires, at most 5 minutes after it was made.
+
+The route's `status` is one of:
+
+| Status | Meaning |
+| --- | --- |
+| `pending` | Every step is still waiting to go out. |
+| `in_progress` | Steps are on their way and none has failed. |
+| `completed` | Every step is confirmed on chain, including any continuation. |
+| `partial_failure` | A step or continuation failed after another step went through. Funds may be on an intermediate chain. |
+| `failed` | A step failed before any went through. |
+
+Each step has its own status: `pending`, `waiting_for_funds`, `broadcasting`, `broadcast`, `confirmed`, `failed` or `stuck`. A step that ended with funds somewhere unexpected names them in `stuckFunds`.
+
+Open continuations are listed in `bridgeContinuations`. See [Multi-step routes](/routing/concepts/multi-step-routes#continuations).
+
+Once the route settles, `completion` gives the outcome and whether a refund of the routing fee was requested. It is kept for 24 hours, so it can be null on an older route.
+
+Progress is kept for 24 hours after the last update while a route is open, and 30 days after it finishes.
+
+## Live updates
+
+`GET /transaction/status-stream/{routeId}?userAddress=...` sends the same state as server-sent events while it changes. It needs no signed proof.
+
+| Event | When |
+| --- | --- |
+| `step_update` | The route or a step changed status. |
+| `route_complete` | The route completed. The stream closes. |
+| `route_failed` | The route failed, or stopped partway with nothing left in flight. Includes `recoveryInstructions`. The stream closes. |
+| `heartbeat` | About every 15 seconds. |
+| `timeout` | After about 3 minutes. The stream closes. |
+| `error` | No state exists for the route, or it could not be read. The stream closes. |
+
+A cross-chain route often takes longer than 3 minutes. After a `timeout`, keep polling the progress endpoint. Each IP address can hold 5 streams open at once.
+
+## Single transactions and bridge orders
+
+`POST /transaction/status` looks up one thing directly:
+
+- A Cosmos transaction, by `txHash` and `chainId`. Other chains answer `unknown`.
+- Several Cosmos transactions at once, in `transactions`.
+- A Relay order, with `protocol` `relay` and its `requestId`.
+- A NEAR Intents order, with `protocol` `near-intents` and its `depositAddress`.
+- A Peggy transfer, with `protocol` `peggy`, `txHash` and `chainId`.
+
+A transaction's `status` is `success`, `failed`, `not_found` or `unknown`. Hashes here are 64 hex characters without `0x`, except for Peggy, which takes either. The Relay and NEAR Intents identifiers come from the built transaction's `bridgeOrder`.
+
+`GET /near-intents/status/{depositAddress}` returns the NEAR Intents record: its status, the quote and the swap details, including the deadline after which refunds start.
+
+## When a step fails
+
+The progress response carries `recoveryInstructions` in plain words.
+
+`POST /transaction/retry/{routeId}` names the failed step and where the funds are. When stuck funds are known on a Cosmos chain, it also returns a transaction that sends them to the user's address on that same chain. It needs a signed proof, used once.
+
+## Stranded funds
+
+A route that stops partway leaves funds on a chain between its source and its destination. Routing can quote a new route from there.
+
+1. `GET /transaction/stranded?userAddress=...`, with a signed proof in `X-Identity-Auth`, lists the address's routes that stopped with funds still where they stopped. For each, `resumable` says whether it can go on to its destination now and `returnable` whether it can go back to its source token. When one is false, a code and a sentence say why.
+2. `POST /routes/resume` with the `routeId`, `userAddress`, `identityAuth` and `target` (`continue` or `return`) returns routes in the same shape as `/routes/find`.
+3. Show them to the user, then build, sign and submit the chosen one like any route.
+
+Each stopping point can be continued once. Once a continue or a return of it is submitted, the other is refused with 409 `DUPLICATE_SUBMISSION`. If a continuation stops partway too, it becomes a stranded route of its own. A continuation carries no routing fee when an earlier route in the chain paid one that wasn't refunded.
+
+When the funds are a Circle CCTP mint the wallet hasn't signed yet, the entry has `pendingMint`, and the new route signs that mint first.

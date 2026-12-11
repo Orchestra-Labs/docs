@@ -1,0 +1,74 @@
+---
+title: "Introduction"
+description: "Cross-chain routes for your wallet or app. Routing builds the transactions and your user's wallet signs them."
+---
+
+The Routing API finds the best way to move a token from one chain to another and builds the transactions to do it. It is the routing behind Aria Wallet, open to other wallets and apps.
+
+You ask for a route. Routing answers with up to three, ranked. You pick one, routing builds its transactions, your user's wallet signs them, and routing sends them on and follows the route until the funds arrive.
+
+## Chains
+
+Routes run between Bitcoin, Ethereum and EVM chains such as Base and Arbitrum, Solana, and Cosmos chains, in one request.
+
+## Bridges and swaps
+
+A route can combine these bridges:
+
+- IBC
+- Circle CCTP
+- Axelar
+- deBridge
+- Relay
+- NEAR Intents
+- THORChain
+- Hyperlane
+- Peggy
+- Cronos bridge
+
+And swaps on Osmosis, Jupiter, OpenOcean, KyberSwap and Uniswap.
+
+Routing picks the path itself. It does not hand the decision to another routing service.
+
+## Custodian-free
+
+Routing never holds keys or funds. It builds unsigned transactions, and the user's wallet signs every one of them. Funds move from the user's wallet through the bridges and swaps in the route, straight to the recipient.
+
+EVM token approvals are for the exact amount a step spends, never unlimited. See [Security and custody](/routing/security).
+
+## How a request flows
+
+```mermaid
+sequenceDiagram
+    participant App as Your app
+    participant API as Routing API
+    participant Wallet as User's wallet
+    participant Chains as Chains and bridges
+    App->>API: POST /routes/find
+    API-->>App: Up to 3 ranked routes
+    App->>API: POST /transaction/build (chosen route)
+    API-->>App: Unsigned transactions, in order
+    App->>Wallet: Ask the user to sign
+    Wallet-->>App: Signed transactions
+    App->>API: POST /transaction/submit
+    API->>Chains: Broadcast each transaction when its funds are ready
+    App->>API: GET /transaction/recovery/{routeId}
+    API-->>App: Progress until completed
+```
+
+## Next steps
+
+<Columns cols={2}>
+  <Card title="Quickstart" icon="rocket" href="/routing/quickstart">
+    Get access and run your first route.
+  </Card>
+  <Card title="Routes and ranking" icon="route" href="/routing/concepts/routes-and-ranking">
+    How routing picks and orders routes.
+  </Card>
+  <Card title="Fees" icon="receipt" href="/routing/fees">
+    One fee, taken from the amount sent.
+  </Card>
+  <Card title="API reference" icon="code" href="/api-reference/routes/find-routes">
+    Every endpoint, with a playground.
+  </Card>
+</Columns>

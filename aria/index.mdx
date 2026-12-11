@@ -1,0 +1,87 @@
+---
+title: "Aria Wallet"
+description: "Get started with the Aria Wallet extension, or connect it to your dApp."
+---
+
+Aria Wallet is a browser extension for Bitcoin, Ethereum and other EVM chains, Solana, Monero and Cosmos chains. Start with the wallet, or integrate it into your dApp. A mobile app is coming.
+
+## Getting started
+
+<Columns cols={2}>
+  <Card title="Installation" icon="download" href="/aria/getting-started/installation">
+    Install Aria Wallet in your browser.
+  </Card>
+  <Card title="Create a wallet" icon="wallet" href="/aria/getting-started/create-wallet">
+    Set up a new wallet with a recovery phrase.
+  </Card>
+  <Card title="Import a wallet" icon="file-import" href="/aria/getting-started/import-wallet">
+    Bring in an existing wallet with its recovery phrase.
+  </Card>
+  <Card title="Backup and recovery" icon="shield" href="/aria/getting-started/backup-recovery">
+    Back up your phrase and restore your wallet.
+  </Card>
+</Columns>
+
+## For developers
+
+Aria adds its providers to every page, so there is no SDK to install.
+
+<Columns cols={2}>
+  <Card title="Integration guide" icon="plug" href="/aria/developers/integration">
+    Connect a Cosmos dApp through `window.aria`.
+  </Card>
+  <Card title="API reference" icon="book" href="/aria/developers/api-reference">
+    Every method on `window.aria`, with its types.
+  </Card>
+  <Card title="Using CosmJS" icon="code" href="/aria/developers/cosmjs">
+    Sign with CosmJS through Aria's offline signer.
+  </Card>
+  <Card title="Adding chains" icon="plus" href="/aria/developers/adding-chains">
+    Add a Cosmos chain that isn't in Aria's registry.
+  </Card>
+  <Card title="EVM chains" icon="ethereum" href="/aria/developers/evm-chains">
+    Ethereum and EVM chains through EIP-6963 and EIP-1193.
+  </Card>
+  <Card title="Solana" icon="sun" href="/aria/developers/solana">
+    The Wallet Standard and the `window.solana` provider.
+  </Card>
+  <Card title="Bitcoin" icon="bitcoin" href="/aria/developers/bitcoin">
+    `window.aria.bitcoin`, `window.bitcoin` and WBIP004.
+  </Card>
+  <Card title="Alongside other wallets" icon="layer-group" href="/aria/developers/other-wallets">
+    Works on sites built for MetaMask, Keplr and Phantom, side by side with them.
+  </Card>
+  <Card title="WalletConnect" icon="link" href="/aria/developers/walletconnect">
+    Pair your own WalletConnect sign client with the extension.
+  </Card>
+  <Card title="Add Aria AI to your dApp" icon="sparkles" href="/aria/developers/ai-for-dapps">
+    Open Aria AI with your request over WalletConnect.
+  </Card>
+</Columns>
+
+## Quick start
+
+```javascript
+await window.aria.enable("cosmoshub-4");
+const key = await window.aria.getKey("cosmoshub-4");
+console.log("Address:", key.bech32Address);
+```
+
+See the [integration guide](/aria/developers/integration) for more.
+
+## Key features
+
+<AccordionGroup>
+  <Accordion title="Keplr compatible">
+    Aria follows Keplr's provider API, so existing Keplr integrations work with it. It answers on `window.keplr` when Keplr isn't installed.
+  </Accordion>
+  <Accordion title="Standard providers">
+    EIP-6963 and EIP-1193 for EVM chains, the Wallet Standard for Solana, and WBIP004 for Bitcoin.
+  </Accordion>
+  <Accordion title="One approval per site">
+    When you approve a site, it's connected on every chain family Aria has: EVM, Solana, Bitcoin and Cosmos. See [Connecting to sites](/aria/connecting-to-sites).
+  </Accordion>
+  <Accordion title="Custom chains">
+    A dApp can add a Cosmos SDK chain that isn't in Aria's registry with `addChain()` and a Keplr-style ChainInfo.
+  </Accordion>
+</AccordionGroup>

@@ -1,0 +1,3034 @@
+openapi: 3.0.3
+info:
+  title: Orchestra Labs Routing API
+  version: 2.17.19
+  description: >
+    Cross-chain routes between Bitcoin, Ethereum and other EVM chains, Solana and Cosmos chains.
+    Routing quotes and builds transactions; the user's wallet signs them.
+servers:
+  - url: https://api.bridge.orchestralabs.org/api/v1
+    description: Production
+  - url: https://bridge.orchestralabs.org/api/v1
+    description: Production (current address, also works)
+tags:
+  - name: Routes
+    description: Find and refresh routes.
+  - name: Transactions
+    description: Build, sign and submit a route's transactions.
+  - name: Tracking
+    description: Follow a submitted route to delivery.
+  - name: Health
+    description: Service health.
+paths:
+  /routes/find:
+    post:
+      tags: [Routes]
+      summary: Find routes
+      description: >
+        Returns up to 3 routes for moving a token from one chain to another, ranked best first.
+        Send either `fromAmount` (send mode) or `toAmount` (receive mode). Each route is stored on the
+        server until its `expiresAt`, so you can build it by `id`. This endpoint has its own limit of
+        20 requests a minute per IP address.
+      operationId: findRoutes
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RouteRequest'
+            example:
+              fromChain: eip155:1
+              toChain: eip155:8453
+              fromToken: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48'
+              toToken: '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913'
+              fromAmount: '100000000'
+              userAddress: '0x1111111111111111111111111111111111111111'
+      responses:
+        '200':
+          description: Routes found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RouteResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          description: >
+            No route. The body has the error fields and, when pathfinding ran, the same fields as a
+            successful response with an empty `routes` list. `code` is one of `NO_ROUTE_FOUND`,
+            `SOURCE_NOT_IN_GRAPH`, `DESTINATION_NOT_IN_GRAPH`, `NO_BRIDGE_PATH`, `MAX_HOPS_EXCEEDED`,
+            `BELOW_MINIMUM_RECEIVED`, `ESTIMATION_FAILED`, `INSUFFICIENT_BALANCE` or `ROUTE_REFUSED`.
+            `INSUFFICIENT_BALANCE` means the amount can't cover some step's gas, fees or minimum on every
+            route; `details.steps` flags the steps that fall short and `details.minimumFromAmount` is the
+            least amount that would work, when known.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RouteNotFoundResponse'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /quotes/{quoteId}:
+    get:
+      tags: [Routes]
+      summary: Get a stored route
+      description: Returns a route from an earlier `/routes/find` response by its `id`, while it has not expired.
+      operationId: getQuote
+      parameters:
+        - $ref: '#/components/parameters/QuoteId'
+      responses:
+        '200':
+          description: The stored route.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, route]
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  route:
+                    $ref: '#/components/schemas/Route'
+        '400':
+          description: The id is not 1 to 128 letters, digits, hyphens or underscores.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleError'
+        '404':
+          description: No stored route with this id (`QUOTE_NOT_FOUND`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '410':
+          description: The route's quote has expired (`QUOTE_EXPIRED`). Find routes again.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /quotes/{quoteId}/refresh:
+    post:
+      tags: [Routes]
+      summary: Refresh a route
+      description: >
+        Runs the original `/routes/find` request again with fresh prices and returns new routes with new ids.
+        Works while the original route is still stored.
+      operationId: refreshQuote
+      parameters:
+        - $ref: '#/components/parameters/QuoteId'
+      responses:
+        '200':
+          description: Fresh routes.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, originalQuoteId, routes, bestRoute]
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  originalQuoteId:
+                    type: string
+                  routes:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Route'
+                  bestRoute:
+                    allOf:
+                      - $ref: '#/components/schemas/Route'
+                    nullable: true
+        '400':
+          description: The id is not 1 to 128 letters, digits, hyphens or underscores.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleError'
+        '404':
+          description: The original route is gone or no route was found this time (`QUOTE_NOT_FOUND`, retryable).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /routes/resume:
+    post:
+      tags: [Routes]
+      summary: Continue a stranded route
+      description: >
+        Quotes routes for funds a failed route left partway, from where they are now. `continue` (the
+        default) goes on to the failed route's destination and recipient. `return` goes back to its
+        source token, to the address that signed there. List what can be continued with
+        `GET /transaction/stranded`. The routes are built and submitted like any other. Each stopping
+        point can be continued once, so a continue and a return of the same point exclude each other.
+        Needs a signed proof of `userAddress`. Shares the 20 a minute limit of `/routes/find`.
+      operationId: resumeRoute
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [routeId, userAddress, identityAuth]
+              properties:
+                routeId:
+                  type: string
+                  description: The failed route's `routeId`.
+                userAddress:
+                  type: string
+                target:
+                  type: string
+                  enum: [continue, return]
+                  default: continue
+                identityAuth:
+                  $ref: '#/components/schemas/IdentityAuth'
+      responses:
+        '200':
+          description: The same fields as `/routes/find`, plus `target` and the `stranded` entry.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/RouteResponse'
+                  - type: object
+                    properties:
+                      target:
+                        type: string
+                        enum: [continue, return]
+                      stranded:
+                        $ref: '#/components/schemas/StrandedRoute'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          description: The proof is missing or invalid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleError'
+        '404':
+          description: >
+            Nothing to continue (`NO_ROUTE_FOUND`): the route isn't this address's, didn't stop partway, has
+            no funds left where it stopped, or was already continued. Or no route was found from there; the
+            body then has the `/routes/find` fields as well.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /transaction/build:
+    post:
+      tags: [Transactions]
+      summary: Build transactions
+      description: >
+        Builds the transactions for a route returned by `/routes/find`. Send the route object exactly as you
+        received it: the server checks its amounts, first and last tokens, step count and step types against
+        its stored copy, and takes slippage, owed fees and gas top-ups from the stored copy. The response
+        lists every transaction in the order to sign and send, with any token approval placed just before
+        the transaction that needs it and the routing fee transaction first when it is separate. Output goes
+        to `receiverAddress`, or to `userAddress` when it is absent.
+      operationId: buildTransactions
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BuildRequest'
+      responses:
+        '200':
+          description: Transactions built.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BuildResponse'
+        '400':
+          description: >
+            Invalid request (`INVALID_AMOUNT`, `INVALID_ADDRESS`, `INVALID_FEE_LEVEL`), or `BUILD_FAILED`: the
+            route differs from the stored quote, or the wallet lacks gas for a later signing.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '410':
+          description: >
+            `QUOTE_EXPIRED`, retryable: the route has expired or is no longer stored, or prices moved since the
+            quote (then `details` has the new figures). Find routes again.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: >
+            This route can't be built right now: a bridge, swap venue or step refused it (`ROUTE_REFUSED`).
+            Try the next route in the list.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /transaction/prepare:
+    post:
+      tags: [Transactions]
+      summary: Prepare signing payloads
+      description: >
+        After `/transaction/build`, send the signer for each chain the route signs on and get back exactly
+        what to sign, one payload per transaction in order. For Cosmos, include the signer's public key,
+        account number and sequence, and sign `signDocBytes` with `signDirect`. For EVM, the payload is the
+        complete transaction (chain ID, nonce, fees, gas) as base64 JSON, priced at `feeLevel`. For Solana, it
+        is base64 JSON describing the instructions. For Bitcoin, it is the PSBT as base64. Send the results to
+        `/transaction/submit-signatures` with the returned `nonce` before `expiresAt` (30 minutes).
+      operationId: prepareSignDocs
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PrepareRequest'
+      responses:
+        '200':
+          description: >
+            Sign docs to sign, in order. When a payload can't be made (an EVM nonce or fee read fails, or a
+            Cosmos chain has no signer or `signerInfo`), `success` is false, `signDocs` is empty and `error`
+            says why.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PrepareResponse'
+        '400':
+          description: >
+            Invalid request (`INVALID_AMOUNT`, `INVALID_ADDRESS`, `INVALID_FEE_LEVEL`), or the payloads
+            couldn't be prepared (`SIGNER_INFO_MISSING`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: >
+            No built transactions for this route and address, or the route's quote has expired
+            (`QUOTE_NOT_FOUND`). Build again.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /transaction/submit:
+    post:
+      tags: [Transactions]
+      summary: Submit signed transactions
+      description: >
+        Sends the signed transactions, in build order, and returns once the first ones are accepted into the
+        mempool. Transactions that wait for funds from an earlier cross-chain step are broadcast by the server
+        when those funds arrive. Follow the route with `/transaction/recovery/{routeId}`. A route is
+        broadcast once: submitting it again from the same address returns its state with
+        `alreadySubmitted` true. With an `Idempotency-Key` header, a repeat with the same key gets the
+        first 200 response back for 60 minutes.
+      operationId: submitTransactions
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SubmitRequest'
+      responses:
+        '200':
+          description: >
+            Broadcast results. `success` is false when a transaction failed to broadcast; the response then
+            carries `executionState` and `recoveryInstructions`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubmitResponse'
+        '400':
+          description: Invalid request (`INVALID_AMOUNT`, `INVALID_ADDRESS`), or an unexpected failure (`BROADCAST_FAILED`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          $ref: '#/components/responses/DuplicateSubmission'
+
+  /transaction/submit-signatures:
+    post:
+      tags: [Transactions]
+      summary: Submit signatures
+      description: >
+        The second half of the `/transaction/prepare` flow. For Cosmos, the server assembles each transaction
+        from the prepared sign doc and your signature. For other chains, send the fully signed transaction in
+        `signature`, in the same order as the sign docs. The server then broadcasts. Behaves like
+        `/transaction/submit`, including `Idempotency-Key`.
+      operationId: submitSignatures
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SubmitSignaturesRequest'
+      responses:
+        '200':
+          description: >
+            Broadcast results. An unknown or expired sign doc, a wrong `nonce` or address, a reused `nonce`
+            or a malformed signature also answers 200, with `success` false and a failed entry in `results`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubmitResponse'
+        '400':
+          description: Invalid request (`INVALID_AMOUNT`, `INVALID_ADDRESS`), or an unexpected failure (`BROADCAST_FAILED`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          $ref: '#/components/responses/DuplicateSubmission'
+
+  /transaction/simulate:
+    post:
+      tags: [Transactions]
+      summary: Simulate a built route
+      description: >
+        Dry run of built transactions without broadcasting. Only Cosmos transactions are simulated; other
+        chains report that simulation is not supported, which does not count as a failure. When the first
+        transaction starts with an IBC transfer, its balance is checked too.
+      operationId: simulateTransactions
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [routeId, userAddress]
+              properties:
+                routeId:
+                  type: string
+                userAddress:
+                  type: string
+      responses:
+        '200':
+          description: Simulation results per transaction.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  routeId:
+                    type: string
+                  steps:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        chainId:
+                          type: string
+                        stepIndex:
+                          type: integer
+                        simulation:
+                          type: object
+                          properties:
+                            success:
+                              type: boolean
+                            gasUsed:
+                              type: number
+                            gasWanted:
+                              type: number
+                            error:
+                              type: string
+                            failureReason:
+                              type: string
+                        balanceCheck:
+                          type: object
+                          properties:
+                            sufficient:
+                              type: boolean
+                            required:
+                              type: string
+                            available:
+                              type: string
+                            denom:
+                              type: string
+                  warning:
+                    type: string
+        '400':
+          description: routeId or userAddress missing.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleError'
+        '404':
+          description: No built transactions for this route and address.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleError'
+
+  /transaction/recovery/{routeId}:
+    get:
+      tags: [Tracking]
+      summary: Get route progress
+      description: >
+        The route's execution state: every step's status and transaction hash, the overall status, recovery
+        instructions, any open continuations, and the fee outcome once the route settles. `status` is
+        `completed` only when every step is confirmed on chain. State is kept 24 hours from the last update
+        while a route is open and 30 days after it finishes. Needs a signed proof of `userAddress`, in
+        `X-Identity-Auth`; a proof can be reused here until it expires.
+      operationId: getRouteProgress
+      parameters:
+        - $ref: '#/components/parameters/RouteId'
+        - name: userAddress
+          in: query
+          required: true
+          description: The address that built and submitted the route.
+          schema:
+            type: string
+        - $ref: '#/components/parameters/IdentityAuthHeader'
+      responses:
+        '200':
+          description: Execution state.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecoveryResponse'
+        '400':
+          description: userAddress missing.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleError'
+        '401':
+          description: The proof is missing or invalid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleError'
+        '404':
+          description: No execution state for this route and address.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleError'
+
+  /transaction/stranded:
+    get:
+      tags: [Tracking]
+      summary: List stranded routes
+      description: >
+        Routes of this address that stopped partway with funds still where they stopped, up to 50. Each
+        entry says whether it can be continued to its destination (`resumable`) or returned to its source
+        token (`returnable`) right now, and why not when it can't. Continue or return one with
+        `POST /routes/resume`. Needs a signed proof of `userAddress`, in `X-Identity-Auth`.
+      operationId: listStrandedRoutes
+      parameters:
+        - name: userAddress
+          in: query
+          required: true
+          schema:
+            type: string
+        - $ref: '#/components/parameters/IdentityAuthHeader'
+      responses:
+        '200':
+          description: The stranded routes.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, stranded]
+                properties:
+                  success:
+                    type: boolean
+                  stranded:
+                    type: array
+                    items:
+                      allOf:
+                        - $ref: '#/components/schemas/StrandedRoute'
+                        - type: object
+                          required: [resumable, returnable]
+                          properties:
+                            resumable:
+                              type: boolean
+                            notResumableCode:
+                              $ref: '#/components/schemas/BlockedCode'
+                            notResumableReason:
+                              type: string
+                            returnable:
+                              type: boolean
+                            notReturnableCode:
+                              $ref: '#/components/schemas/BlockedCode'
+                            notReturnableReason:
+                              type: string
+        '400':
+          description: userAddress missing (`INVALID_ADDRESS`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: The proof is missing or invalid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleError'
+
+  /transaction/status-stream/{routeId}:
+    get:
+      tags: [Tracking]
+      summary: Stream route progress
+      description: >
+        Server-sent events with the execution state as it changes. Events are `step_update`,
+        `route_complete`, `route_failed` (with `recoveryInstructions`), `heartbeat` (about every 15
+        seconds), `timeout` (the stream closes after about 3 minutes) and `error` (also sent when no state
+        exists for the route). At most 5 open streams per IP address. No signed proof is needed. After a
+        timeout, keep following the route with `/transaction/recovery/{routeId}`.
+      operationId: streamRouteProgress
+      parameters:
+        - $ref: '#/components/parameters/RouteId'
+        - name: userAddress
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: An event stream. Each event's data is JSON.
+          content:
+            text/event-stream:
+              schema:
+                type: string
+        '400':
+          description: userAddress missing.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleError'
+        '404':
+          description: The route belongs to another address.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleError'
+        '429':
+          description: Too many open streams from this IP address.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    example: Too many concurrent SSE connections
+
+  /transaction/status:
+    post:
+      tags: [Tracking]
+      summary: Check a transaction or bridge order
+      description: >
+        Four kinds of lookup, chosen by the body. A Cosmos transaction by `txHash` and `chainId` (other chains
+        answer `unknown`). Several Cosmos transactions at once with `transactions`. A solver order with
+        `protocol` set to `relay` (`requestId`) or `near-intents` (`depositAddress`), as given in a built
+        transaction's `bridgeOrder`. A Peggy transfer with `protocol` `peggy`, `txHash` and `chainId`.
+        Transaction hashes here are 64 hex characters without a `0x` prefix, except for Peggy, which accepts either.
+      operationId: getTransactionStatus
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StatusRequest'
+      responses:
+        '200':
+          description: >
+            For a single transaction, the status fields at the top level. For `transactions`, a list. For a
+            bridge order, the bridge's own status under `bridge`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StatusResponse'
+        '400':
+          description: A missing or malformed hash, chain, request id or deposit address.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleError'
+        '502':
+          description: The bridge's status service could not be read.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleError'
+
+  /near-intents/status/{depositAddress}:
+    get:
+      tags: [Tracking]
+      summary: Get a NEAR Intents order
+      description: >
+        The NEAR Intents 1Click record for the deposit address of a NEAR Intents step (the built transaction's
+        `bridgeOrder.depositAddress`): its status, the quote and the swap details. The quote's `deadline` is
+        when refunds start.
+      operationId: getNearIntentsStatus
+      parameters:
+        - name: depositAddress
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: '^[0-9A-Za-z]{20,90}$'
+      responses:
+        '200':
+          description: The 1Click record.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, record]
+                properties:
+                  success:
+                    type: boolean
+                  record:
+                    $ref: '#/components/schemas/NearIntentsRecord'
+        '400':
+          description: depositAddress is not 20 to 90 letters and digits.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleError'
+        '404':
+          description: 1Click has no record of this deposit address.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleError'
+        '502':
+          description: 1Click failed, timed out (4 seconds) or returned no status.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleError'
+
+  /transaction/continuation:
+    post:
+      tags: [Tracking]
+      summary: Get a continuation transaction
+      description: >
+        For a step listed in `bridgeContinuations` with `continuationRequired` true. Poll until `ready` is
+        true, then sign and broadcast the returned `transaction` yourself on `transaction.chainId`, and report
+        it with `/transaction/continuation/ack`. Always sign the transaction from the latest ready response.
+        When no continuation is open, the answer is `ready` false with an `error`. No signed proof is needed.
+      operationId: getContinuation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContinuationRequest'
+      responses:
+        '200':
+          description: The continuation's state, and the transaction once it is ready.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContinuationResponse'
+        '400':
+          description: >
+            Invalid request (`INVALID_AMOUNT`, `INVALID_FEE_LEVEL`), the transaction couldn't be built
+            (`BUILD_FAILED`), or, with only `success` and `error`, `signerAddress` or the source transaction
+            hash is missing.
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorResponse'
+                  - $ref: '#/components/schemas/SimpleError'
+        '404':
+          description: No execution state for this route and address.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleError'
+
+  /transaction/continuation/ack:
+    post:
+      tags: [Tracking]
+      summary: Report a continuation
+      description: >
+        Report the destination transaction you broadcast for a continuation, or `status` `failed` if you
+        could not sign or send it, or it reverted. A failure report is recorded with your `error`; the
+        step's phase follows what the chain shows. When a reverted Circle CCTP mint had an expired
+        attestation, the next poll asks Circle for a fresh one (`reattesting`) and a new transaction comes
+        once it is ready. Needs a signed proof of `userAddress`, used once.
+      operationId: acknowledgeContinuation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContinuationAckRequest'
+      responses:
+        '200':
+          description: The continuation's new state.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, routeId, bridge]
+                properties:
+                  success:
+                    type: boolean
+                  routeId:
+                    type: string
+                  bridge:
+                    $ref: '#/components/schemas/BridgeContinuationStatus'
+        '400':
+          description: Invalid request (`INVALID_AMOUNT`), for example `txHash` missing on a success report, or an unexpected failure (`BROADCAST_FAILED`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: The proof is missing or invalid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleError'
+        '404':
+          description: No execution state or continuation for this route and address.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleError'
+
+  /transaction/retry/{routeId}:
+    post:
+      tags: [Tracking]
+      summary: Get retry details for a failed route
+      description: >
+        Finds the first failed or stuck step and returns where the funds are and recovery instructions.
+        When stuck funds are known on a Cosmos chain, it also returns a transfer of them to `userAddress` on
+        that same chain. To move the funds on, use `/transaction/stranded` and `/routes/resume`. Needs a
+        signed proof of `userAddress`, used once, in the body or in `X-Identity-Auth`.
+      operationId: getRetryInfo
+      parameters:
+        - $ref: '#/components/parameters/RouteId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [userAddress]
+              properties:
+                userAddress:
+                  type: string
+                identityAuth:
+                  $ref: '#/components/schemas/IdentityAuth'
+      responses:
+        '200':
+          description: Retry details, or a message that no step has failed.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                    description: Present when no step has failed.
+                  executionState:
+                    $ref: '#/components/schemas/ExecutionState'
+                  failedStepIndex:
+                    type: integer
+                  failedStepChain:
+                    type: string
+                  error:
+                    type: string
+                  stuckFunds:
+                    $ref: '#/components/schemas/StuckFunds'
+                  recoveryTransaction:
+                    type: object
+                    properties:
+                      description:
+                        type: string
+                      transactions:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/TransactionData'
+                  recoveryInstructions:
+                    type: array
+                    items:
+                      type: string
+                  hint:
+                    type: string
+        '400':
+          description: userAddress missing.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleError'
+        '401':
+          description: The proof is missing or invalid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleError'
+        '404':
+          description: No execution state for this route and address.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleError'
+
+  /transaction/fee-retry:
+    post:
+      tags: [Tracking]
+      summary: Get a fee retry
+      description: >
+        When a route completes but its separate fee transaction failed, the progress response carries
+        `feeRetry`. While `feeRetry.phase` is `awaiting_signature`, this returns the fee transaction to sign
+        again. There are at most 2 retries; after that, or if the user declines, the fee is recorded as owed
+        and added to the user's next charged route. No signed proof is needed.
+      operationId: getFeeRetry
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [routeId, userAddress]
+              properties:
+                routeId:
+                  type: string
+                userAddress:
+                  type: string
+                feeLevel:
+                  $ref: '#/components/schemas/FeeLevel'
+      responses:
+        '200':
+          description: The fee retry state, and the transaction while it awaits a signature.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, routeId, feeRetry]
+                properties:
+                  success:
+                    type: boolean
+                  routeId:
+                    type: string
+                  feeRetry:
+                    $ref: '#/components/schemas/FeeRetryState'
+                  transaction:
+                    $ref: '#/components/schemas/TransactionData'
+        '400':
+          description: routeId or userAddress missing.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleError'
+        '404':
+          description: No fee retry for this route and address.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleError'
+
+  /transaction/fee-retry/ack:
+    post:
+      tags: [Tracking]
+      summary: Report a fee retry
+      description: >
+        `broadcast` with the `txHash` once the fee transaction is sent, or `declined` if the user won't pay.
+        Needs a signed proof of `userAddress`, used once.
+      operationId: acknowledgeFeeRetry
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [routeId, userAddress, status]
+              properties:
+                routeId:
+                  type: string
+                userAddress:
+                  type: string
+                status:
+                  type: string
+                  enum: [broadcast, declined]
+                txHash:
+                  type: string
+                  description: Required when status is broadcast.
+                reason:
+                  type: string
+                  description: Optional, with declined.
+                identityAuth:
+                  $ref: '#/components/schemas/IdentityAuth'
+      responses:
+        '200':
+          description: The fee retry's new state.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, routeId, feeRetry]
+                properties:
+                  success:
+                    type: boolean
+                  routeId:
+                    type: string
+                  feeRetry:
+                    $ref: '#/components/schemas/FeeRetryState'
+        '400':
+          description: A missing field or an unknown status.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleError'
+        '401':
+          description: The proof is missing or invalid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleError'
+        '409':
+          description: The retry is not awaiting a signature.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleError'
+
+  /health:
+    get:
+      tags: [Health]
+      summary: Health
+      description: >
+        Health in the IETF health check format. `fail` (503) means the routing graph is still being built,
+        which happens for a short time after a restart. `warn` still answers 200. Also served at `/health`
+        on the host root.
+      operationId: getHealth
+      responses:
+        '200':
+          description: pass or warn.
+          content:
+            application/health+json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+        '503':
+          description: fail.
+          content:
+            application/health+json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+
+  /health/ready:
+    get:
+      tags: [Health]
+      summary: Readiness
+      operationId: getReadiness
+      responses:
+        '200':
+          description: Ready to route.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ready:
+                    type: boolean
+                    example: true
+                  timestamp:
+                    type: string
+                    format: date-time
+        '503':
+          description: Not ready yet.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ready:
+                    type: boolean
+                    example: false
+                  timestamp:
+                    type: string
+                    format: date-time
+                  error:
+                    type: string
+
+  /health/live:
+    get:
+      tags: [Health]
+      summary: Liveness
+      operationId: getLiveness
+      responses:
+        '200':
+          description: The process is answering.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  alive:
+                    type: boolean
+                    example: true
+                  timestamp:
+                    type: string
+                    format: date-time
+
+components:
+  parameters:
+    QuoteId:
+      name: quoteId
+      in: path
+      required: true
+      description: A route `id` from `/routes/find`.
+      schema:
+        type: string
+        pattern: '^[a-zA-Z0-9_-]{1,128}$'
+    RouteId:
+      name: routeId
+      in: path
+      required: true
+      description: The `routeId` from the build and submit responses.
+      schema:
+        type: string
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: false
+      description: >
+        Any unique string, for example a UUID. A repeat with the same key returns the first 200 response for
+        60 minutes. Keys are not scoped to a route or address, so never reuse one. Kept per server instance.
+      schema:
+        type: string
+    IdentityAuthHeader:
+      name: X-Identity-Auth
+      in: header
+      required: false
+      description: A signed proof of `userAddress`, as base64 of its JSON, for calls without a body. See Access and headers.
+      schema:
+        type: string
+
+  responses:
+    BadRequest:
+      description: >
+        Invalid request. `code` is `INVALID_AMOUNT` for a missing or malformed field, `INVALID_ADDRESS` for an
+        address that doesn't fit its chain, or `INVALID_FEE_LEVEL` for an unknown `feeLevel`.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    DuplicateSubmission:
+      description: >
+        `DUPLICATE_SUBMISSION`: the route was already submitted by another address or is being submitted
+        right now, or the stranded route it continues was already continued. Follow the route's progress
+        instead. The body also has `alreadySubmitted` true when the route itself was already submitted.
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/ErrorResponse'
+              - type: object
+                properties:
+                  alreadySubmitted:
+                    type: boolean
+    ServerError:
+      description: Internal error (`INTERNAL_ERROR`).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    TooManyRequests:
+      description: Rate limit reached. Wait the number of seconds in `Retry-After`.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error:
+                type: string
+                example: Too Many Requests
+              message:
+                type: string
+              retryAfter:
+                type: integer
+                description: Seconds until the window resets.
+
+  schemas:
+    ErrorResponse:
+      type: object
+      required: [success, error, code, retryable]
+      properties:
+        success:
+          type: boolean
+          example: false
+        error:
+          type: string
+          description: What went wrong, in words.
+        code:
+          type: string
+          enum:
+            - QUOTE_EXPIRED
+            - QUOTE_NOT_FOUND
+            - INVALID_ADDRESS
+            - INVALID_AMOUNT
+            - NO_ROUTE_FOUND
+            - SOURCE_NOT_IN_GRAPH
+            - DESTINATION_NOT_IN_GRAPH
+            - NO_BRIDGE_PATH
+            - MAX_HOPS_EXCEEDED
+            - BELOW_MINIMUM_RECEIVED
+            - ESTIMATION_FAILED
+            - INSUFFICIENT_BALANCE
+            - BUILD_FAILED
+            - ROUTE_REFUSED
+            - BROADCAST_FAILED
+            - DUPLICATE_SUBMISSION
+            - SIGNER_INFO_MISSING
+            - INVALID_FEE_LEVEL
+            - INTERNAL_ERROR
+        retryable:
+          type: boolean
+          description: Whether the same request may work if tried again later.
+        details:
+          type: object
+          additionalProperties: true
+          description: Extra context, such as the chains and tokens of a route that wasn't found. Absent on `INVALID_FEE_LEVEL`.
+
+    RouteNotFoundResponse:
+      description: >
+        A `/routes/find` failure: the error fields, plus, when pathfinding ran, the response fields with an
+        empty `routes` list and the reason.
+      allOf:
+        - $ref: '#/components/schemas/ErrorResponse'
+        - $ref: '#/components/schemas/RouteResponse'
+        - type: object
+          properties:
+            failureReason:
+              type: string
+              enum:
+                - source_not_found
+                - destination_not_found
+                - max_hops_exceeded
+                - below_minimum_received
+                - estimation_failed
+                - no_path
+                - search_limit_exceeded
+                - timeout
+                - route_sunset
+                - insufficient_gas
+                - amount_below_fees
+                - amount_below_solver_minimum
+                - decimals_mismatch
+            failureMessage:
+              type: string
+            minimumFromAmount:
+              type: string
+              description: >
+                With `amount_below_fees` or `amount_below_solver_minimum`: the least `fromAmount` that clears some
+                route's fees or bridge minimum, when known. Rough, since fixed fees and prices move.
+            minimumFromToken:
+              type: object
+              properties:
+                chainId:
+                  type: string
+                address:
+                  type: string
+                symbol:
+                  type: string
+                decimals:
+                  type: integer
+            shortfallSteps:
+              type: array
+              description: The steps of the route closest to working, each step that falls short flagged with `shortfall`.
+              items:
+                $ref: '#/components/schemas/ShortfallStep'
+
+    ShortfallStep:
+      type: object
+      properties:
+        index:
+          type: integer
+        type:
+          type: string
+        protocol:
+          type: string
+        fromChainId:
+          type: string
+        fromChainName:
+          type: string
+        toChainId:
+          type: string
+        toChainName:
+          type: string
+        fromToken:
+          type: object
+          properties:
+            address:
+              type: string
+            symbol:
+              type: string
+        toToken:
+          type: object
+          properties:
+            address:
+              type: string
+            symbol:
+              type: string
+        shortfall:
+          type: object
+          properties:
+            reason:
+              type: string
+              enum: [bridge_minimum, fees, gas]
+            token:
+              type: object
+              properties:
+                chainId:
+                  type: string
+                chainName:
+                  type: string
+                address:
+                  type: string
+                symbol:
+                  type: string
+                decimals:
+                  type: integer
+            need:
+              type: string
+              description: Base units of token.
+            have:
+              type: string
+              description: Base units of token.
+
+    FeeLevel:
+      type: string
+      enum: [low, average, high]
+      default: average
+      description: >
+        How the transactions routing builds are priced for gas. EVM: the priority fee at the 20th, 40th or
+        60th percentile of recent blocks, and the base fee times 1.1, 1.25 or 1.5. Cosmos fee-market chains:
+        the live gas price times 1.1, 1.2 or 1.3 (Osmosis: its base fee times 1, 1.2 or 1.5); other Cosmos
+        chains: the chain's own low, average or high gas price. Solana swaps:
+        Jupiter's compute-unit price at its medium, high or very high level. Any other value is refused
+        with 400 `INVALID_FEE_LEVEL`.
+
+    SimpleError:
+      type: object
+      description: The shorter error shape some endpoints use.
+      required: [success, error]
+      properties:
+        success:
+          type: boolean
+          example: false
+        error:
+          type: string
+
+    TokenRef:
+      type: object
+      description: A token as a wallet holds it, resolved exactly.
+      required: [denom, chainId]
+      properties:
+        denom:
+          type: string
+          description: The denom or contract address on chainId.
+        chainId:
+          type: string
+          description: The chain the token is on, as a chain ID or CAIP-2 ID.
+        originDenom:
+          type: string
+        originChainId:
+          type: string
+        symbol:
+          type: string
+          description: Used only in messages, never to pick the token.
+        coinGeckoId:
+          type: string
+          description: Used only in messages, never to pick the token.
+        isIbc:
+          type: boolean
+
+    TokenInput:
+      description: >
+        A token address, denom, symbol or CoinGecko id as a string, or a token object. The object is exact;
+        a string that several tokens match is resolved by the server.
+      oneOf:
+        - type: string
+        - $ref: '#/components/schemas/TokenRef'
+
+    RouteRequest:
+      type: object
+      required: [fromChain, toChain, fromToken, toToken, userAddress]
+      description: Send fromAmount or toAmount.
+      properties:
+        fromChain:
+          type: string
+          description: Source chain as a CAIP-2 ID (`eip155:1`, `cosmos:osmosis-1`) or a chain ID such as `osmosis-1`, `1`, `bitcoin-mainnet` or `solana-mainnet`. The short names `bitcoin` and `solana` also work.
+          example: eip155:1
+        toChain:
+          type: string
+          description: Destination chain, in the same forms.
+          example: eip155:8453
+        fromToken:
+          $ref: '#/components/schemas/TokenInput'
+        toToken:
+          $ref: '#/components/schemas/TokenInput'
+        fromAmount:
+          type: string
+          description: Send mode, in base units. Exactly this amount leaves the wallet; fees come out of it.
+          example: '100000000'
+        toAmount:
+          type: string
+          description: >
+            Receive mode, in base units. Routes are sized so at least this amount arrives; `exactOutput` on each
+            route says whether it is exactly this amount.
+        userAddress:
+          type: string
+          description: The sender's address on the source chain.
+        recipientAddress:
+          type: string
+          description: Where the output goes, if not the sender. Checked against the destination chain.
+        receiverAddress:
+          type: string
+          description: Same as recipientAddress, used when recipientAddress is absent.
+        slippageTolerance:
+          type: number
+          description: Percent (1.0 means 1%). At least 0.1; the ceiling depends on the route's steps, at most 20.
+          default: 1.0
+        minimumReceived:
+          type: string
+          description: Base units. Routes whose output falls below it are dropped.
+        optimizationMode:
+          type: string
+          enum: [cost, speed]
+          default: cost
+          description: cost ranks by output less gas; speed keeps the faster routes first.
+        maxHops:
+          type: integer
+          minimum: 1
+          maximum: 20
+          default: 5
+          description: A value outside 1 to 20, or not a whole number, is ignored and the default used.
+        feeLevel:
+          $ref: '#/components/schemas/FeeLevel'
+        userAddresses:
+          type: object
+          description: >
+            The user's own address per chain kind. With it, routing reads gas on the route's other signing
+            chains at quote time, as the build does. Keys are `cosmos`, `eip155`, `solana`, `bip122`.
+          properties:
+            cosmos:
+              type: string
+            eip155:
+              type: string
+            solana:
+              type: string
+            bip122:
+              type: string
+        chainSigners:
+          type: array
+          maxItems: 20
+          description: The wallet's address on Cosmos chains whose key type differs from the sender's, as on the build.
+          items:
+            type: object
+            required: [chainId, signerAddress]
+            properties:
+              chainId:
+                type: string
+              signerAddress:
+                type: string
+        identityAuth:
+          $ref: '#/components/schemas/IdentityAuth'
+        walletBalances:
+          type: object
+          description: >
+            Optional. The wallet's balances in base units, keyed by chain then denom (`wei`, `lamport`, a
+            contract or mint address, or a bank denom). A listed chain is the whole balance there, and is used
+            instead of reading the chain. Routes that need gas the wallet doesn't hold are dropped. At most 50
+            chains and 200 denoms per chain.
+          additionalProperties:
+            type: object
+            additionalProperties:
+              type: string
+          example:
+            '1':
+              wei: '20000000000000000'
+              '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48': '100000000'
+
+    ChainIdentifier:
+      type: object
+      properties:
+        namespace:
+          type: string
+          enum: [cosmos, eip155, solana, bip122]
+        reference:
+          type: string
+          description: The chain ID within its namespace.
+        caip2Id:
+          type: string
+          example: eip155:1
+
+    TokenIdentifier:
+      type: object
+      properties:
+        chain:
+          $ref: '#/components/schemas/ChainIdentifier'
+        address:
+          type: string
+          description: Contract address (EVM), denom (Cosmos), mint (Solana).
+        symbol:
+          type: string
+        decimals:
+          type: integer
+        logoUri:
+          type: string
+        coingeckoId:
+          type: string
+        originDenom:
+          type: string
+        originChainId:
+          type: string
+        catalog:
+          type: object
+          description: Only on a token the chain registry doesn't list. `listed` false means unverified.
+          properties:
+            listed:
+              type: boolean
+
+    GasCost:
+      type: object
+      properties:
+        gasLimit:
+          type: string
+        gasPrice:
+          type: string
+        gasCostUsd:
+          type: number
+        nativeToken:
+          type: string
+        nativeAmount:
+          type: string
+
+    FeeSummary:
+      type: object
+      properties:
+        totalFeesUsd:
+          type: number
+        breakdown:
+          type: object
+          properties:
+            protocolFees:
+              type: number
+            bridgeFees:
+              type: number
+            gasFees:
+              type: number
+            slippage:
+              type: number
+              description: Always 0. Price impact is in the route's `priceImpact`.
+            routingServiceFee:
+              type: number
+              description: The routing fee in USD.
+
+    StepFeeCost:
+      type: object
+      properties:
+        name:
+          type: string
+          description: Gas Fee, Protocol Fee, Bridge Fee, Gas Top-Up or Routing Fee.
+        description:
+          type: string
+        token:
+          type: string
+        denom:
+          type: string
+        exponent:
+          type: integer
+        chainId:
+          type: string
+        amount:
+          type: string
+          description: Base units.
+        amountUsd:
+          type: number
+        gasCost:
+          type: string
+        owed:
+          type: object
+          description: Routing Fee only. The part of `amount` that pays fees left unpaid on earlier routes.
+          properties:
+            amount:
+              type: string
+            amountUsd:
+              type: number
+            note:
+              type: string
+
+    RouteStep:
+      type: object
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+          enum: [swap, exchange, bridge, ibc-transfer, native-transfer]
+        fromChain:
+          $ref: '#/components/schemas/ChainIdentifier'
+        toChain:
+          $ref: '#/components/schemas/ChainIdentifier'
+        fromToken:
+          $ref: '#/components/schemas/TokenIdentifier'
+        toToken:
+          $ref: '#/components/schemas/TokenIdentifier'
+        fromAmount:
+          type: string
+        estimatedToAmount:
+          type: string
+        protocol:
+          type: string
+          example: cctp
+        estimatedGasCost:
+          $ref: '#/components/schemas/GasCost'
+        estimatedDuration:
+          type: number
+          description: Seconds.
+        feeCosts:
+          type: array
+          items:
+            $ref: '#/components/schemas/StepFeeCost'
+        usesWalletForFee:
+          type: boolean
+          description: Gas for this step comes from the wallet's balance rather than the amount sent.
+        sourceNativeFee:
+          type: object
+          description: A bridge fee in the source chain's native coin, paid on top of the amount.
+          properties:
+            denom:
+              type: string
+            amount:
+              type: string
+        exactOut:
+          type: object
+          description: Receive mode. This step delivers exactly `amountOut` and spends at most `maxAmountIn`.
+          properties:
+            venue:
+              type: string
+              enum: [osmosis, uniswap, relay, near-intents, debridge]
+            amountOut:
+              type: string
+            amountIn:
+              type: string
+            maxAmountIn:
+              type: string
+            slippageBps:
+              type: integer
+            uniswapFee:
+              type: integer
+        signGasLimit:
+          type: string
+          description: The gas limit the first signing's gas was set aside from the amount at.
+        signMaxFeePerGas:
+          type: string
+          description: EVM. The max fee per gas the first signing's gas was set aside at.
+        bundledInto:
+          type: string
+          description: The id of the step whose transaction carries this one. Nothing is signed for it.
+        pfmCollapsedInto:
+          type: string
+          description: The id of the IBC step this one is forwarded through, so it has no transaction of its own.
+        pfmMemo:
+          type: string
+
+    Route:
+      type: object
+      description: A route as returned by `/routes/find`. Send it back to `/transaction/build` unchanged.
+      properties:
+        id:
+          type: string
+        fromChain:
+          $ref: '#/components/schemas/ChainIdentifier'
+        toChain:
+          $ref: '#/components/schemas/ChainIdentifier'
+        fromToken:
+          $ref: '#/components/schemas/TokenIdentifier'
+        toToken:
+          $ref: '#/components/schemas/TokenIdentifier'
+        fromAmount:
+          type: string
+          description: Base units that leave the wallet.
+        estimatedToAmount:
+          type: string
+          description: Base units expected to arrive.
+        steps:
+          type: array
+          items:
+            $ref: '#/components/schemas/RouteStep'
+        totalGasCost:
+          $ref: '#/components/schemas/GasCost'
+        totalFees:
+          $ref: '#/components/schemas/FeeSummary'
+        estimatedDuration:
+          type: number
+          description: Seconds.
+        priceImpact:
+          type: number
+          description: Percent.
+        optimizationMode:
+          type: string
+          enum: [cost, speed]
+        score:
+          type: number
+        source:
+          type: string
+          enum: [native]
+        quotedAt:
+          type: string
+          format: date-time
+        expiresAt:
+          type: string
+          format: date-time
+          description: Build before this time. 2 minutes for simple routes, 5 with a bridge, 10 for 4 or more steps.
+        totalFeesInInputToken:
+          type: string
+        netEstimatedToAmount:
+          type: string
+        grossEstimatedToAmount:
+          type: string
+          description: >
+            `estimatedToAmount` plus the bridge fees the steps' own quotes took out, for a fee-free rate. Rough;
+            absent when a fee can't be valued and on exact-output routes.
+        minimumToAmount:
+          type: string
+          description: The least that arrives within the slippage tolerance.
+        feeDataComplete:
+          type: boolean
+        feeEstimateStatus:
+          type: string
+          enum: [complete, incomplete]
+        missingPrices:
+          type: array
+          items:
+            type: string
+        unquotedSteps:
+          type: array
+          items:
+            type: integer
+          description: Steps whose output is a price estimate rather than a live quote.
+        gasShortfalls:
+          type: array
+          description: Gas a later signing needs that the wallet lacks. Routes returned by `/routes/find` never have it.
+          items:
+            type: string
+        gasShortfallSteps:
+          type: array
+          items:
+            type: object
+            properties:
+              indices:
+                type: array
+                items:
+                  type: integer
+              chainId:
+                type: string
+              chainName:
+                type: string
+              address:
+                type: string
+              symbol:
+                type: string
+              decimals:
+                type: integer
+              need:
+                type: string
+              have:
+                type: string
+        gasTopUps:
+          type: array
+          description: >
+            Gas bought from the amount for a later chain the wallet holds no gas on. The first transaction swaps
+            `swapIn` of the input into the gas token and sends at least `minOut` to the user on `gasChain`.
+          items:
+            $ref: '#/components/schemas/GasTopUp'
+        owedFees:
+          type: array
+          description: Routing fees this user left unpaid on earlier routes that this route's routing fee also collects, oldest first.
+          items:
+            type: object
+            properties:
+              routeId:
+                type: string
+              amount:
+                type: string
+                description: In this route's input token, base units.
+              amountUsd:
+                type: number
+              owedAmount:
+                type: string
+                description: As it was owed, in owedToken.
+              owedToken:
+                type: object
+                properties:
+                  symbol:
+                    type: string
+                  address:
+                    type: string
+                  decimals:
+                    type: integer
+              owedChainId:
+                type: string
+        warnings:
+          type: array
+          items:
+            type: string
+        liquidityWarning:
+          type: string
+        slippageWarning:
+          type: string
+        quoteExpiryWarning:
+          type: string
+        recommendedSlippage:
+          type: number
+        slippageTolerance:
+          type: number
+          description: The tolerance, in percent, the quote's minimums use. The build uses it too.
+        executable:
+          type: boolean
+        nonExecutableReason:
+          type: string
+        routingFeeWaived:
+          type: boolean
+        pfmCollapsible:
+          type: boolean
+        userTransactionCount:
+          type: integer
+        resumes:
+          type: object
+          description: Set on routes from `/routes/resume`. The stranded route this one continues, and its failed transaction.
+          properties:
+            routeId:
+              type: string
+            txIndex:
+              type: integer
+            target:
+              type: string
+              enum: [return]
+        exactOutput:
+          type: boolean
+          description: >
+            Receive mode: true when exactly `toAmount` arrives, false when at least it does (see
+            `minimumToAmount`). Always false in send mode.
+        guaranteedOutput:
+          type: object
+          description: Present on receive-mode routes. `leftover` is set on exact routes only.
+          properties:
+            targetAmount:
+              type: string
+            overshootBufferBps:
+              type: integer
+            leftover:
+              type: object
+              properties:
+                where:
+                  type: string
+                  enum: [wallet, intermediate, refundTo]
+                chainId:
+                  type: string
+                token:
+                  type: object
+                  properties:
+                    address:
+                      type: string
+                    symbol:
+                      type: string
+                    decimals:
+                      type: integer
+            note:
+              type: string
+
+    GasTopUp:
+      type: object
+      properties:
+        gasChain:
+          type: string
+        gasDenom:
+          type: string
+        gasSymbol:
+          type: string
+        gasDecimals:
+          type: integer
+        fromChain:
+          type: string
+        voucher:
+          type: string
+        channel:
+          type: string
+        swapIn:
+          type: string
+        minOut:
+          type: string
+        gasLimit:
+          type: string
+        payDenom:
+          type: string
+          description: Continued routes only. Paid from the wallet's balance of this token in a transaction of its own.
+        payer:
+          type: string
+
+    RouteResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        requestId:
+          type: string
+        routes:
+          type: array
+          maxItems: 3
+          items:
+            $ref: '#/components/schemas/Route'
+        bestRoute:
+          allOf:
+            - $ref: '#/components/schemas/Route'
+          nullable: true
+        metadata:
+          type: object
+          properties:
+            queryTimeMs:
+              type: number
+            aggregatorsQueried:
+              type: array
+              description: Always empty. Routing uses no outside routing service.
+              items:
+                type: string
+            aggregatorResponses:
+              type: object
+              description: Always empty.
+            graphLastBuilt:
+              type: string
+              format: date-time
+            degradedProviders:
+              type: array
+              description: Bridges or swap venues that were unavailable when the graph was built, so some routes may be missing.
+              items:
+                type: string
+            unavailableModules:
+              type: array
+              items:
+                type: string
+        fromChain:
+          type: string
+        toChain:
+          type: string
+        fromToken:
+          $ref: '#/components/schemas/TokenInput'
+        toToken:
+          $ref: '#/components/schemas/TokenInput'
+        fromAmount:
+          type: string
+        optimizationMode:
+          type: string
+          enum: [cost, speed]
+        serverTimestamp:
+          type: string
+          format: date-time
+          description: Compare expiresAt against this rather than your own clock.
+
+    BuildRequest:
+      type: object
+      required: [routeId, userAddress, route]
+      properties:
+        routeId:
+          type: string
+          description: The route's `id`.
+        userAddress:
+          type: string
+          description: The sender, as in the route request.
+        route:
+          $ref: '#/components/schemas/Route'
+        receiverAddress:
+          type: string
+          description: >
+            Where the output goes; `userAddress` when absent. Required when the destination is a different kind
+            of chain from the source. Send the recipient the route was quoted for: the build uses this value.
+        userAddresses:
+          type: object
+          description: The user's own address per chain kind, for steps that start or land outside the source chain's kind.
+          properties:
+            cosmos:
+              type: string
+            eip155:
+              type: string
+            solana:
+              type: string
+            bip122:
+              type: string
+        chainSigners:
+          type: array
+          maxItems: 20
+          description: >
+            The wallet's address on each Cosmos chain the route touches whose key type differs from the
+            sender's (for example Terra, Kava, Secret, Crypto.org). Without it the build fails with a message
+            naming the chain.
+          items:
+            type: object
+            required: [chainId, signerAddress]
+            properties:
+              chainId:
+                type: string
+                example: cosmos:phoenix-1
+              signerAddress:
+                type: string
+        aggregator:
+          type: string
+          description: Optional. Ignored by the server.
+        feeLevel:
+          $ref: '#/components/schemas/FeeLevel'
+        identityAuth:
+          $ref: '#/components/schemas/IdentityAuth'
+
+    TransactionData:
+      type: object
+      description: One transaction to sign. Which fields are set depends on the chain.
+      properties:
+        chainId:
+          type: string
+        signerAddress:
+          type: string
+        to:
+          type: string
+        data:
+          type: string
+          description: >
+            EVM: calldata. Bitcoin: the PSBT, hex. Solana: base64 of a JSON description of the instructions,
+            fee payer and recent blockhash.
+        value:
+          type: string
+        gasLimit:
+          type: string
+        gasPrice:
+          type: string
+        maxFeePerGas:
+          type: string
+        maxPriorityFeePerGas:
+          type: string
+        nonce:
+          type: integer
+          description: EVM account nonce, sequenced across the route.
+        type:
+          type: string
+          enum: [eip1559, legacy]
+        msgs:
+          type: array
+          description: Cosmos messages, each with typeUrl and value.
+          items:
+            type: object
+        memo:
+          type: string
+        isFeeTransaction:
+          type: boolean
+          description: This transaction pays the routing fee.
+        carriesFee:
+          type: boolean
+          description: Cosmos. The last message of this route transaction pays the routing fee.
+        feeOutput:
+          type: object
+          description: Bitcoin. The output of this PSBT that pays the routing fee.
+          properties:
+            index:
+              type: integer
+            address:
+              type: string
+            amount:
+              type: string
+        crossChainProtocol:
+          type: string
+          description: The bridge this transaction uses, when it moves funds to another chain.
+        fundingRequirement:
+          type: object
+          description: What this transaction spends, so it can wait for bridged funds.
+          properties:
+            denom:
+              type: string
+            amount:
+              type: string
+        gasRequirement:
+          type: object
+          properties:
+            denom:
+              type: string
+            amount:
+              type: string
+        bridgeOrder:
+          type: object
+          description: A solver order this transaction pays into. Track it with `/transaction/status`.
+          properties:
+            protocol:
+              type: string
+              enum: [relay, near-intents]
+            requestId:
+              type: string
+            depositAddress:
+              type: string
+            refundTo:
+              type: string
+            deadline:
+              type: string
+              format: date-time
+            expectedAmountOut:
+              type: string
+            minAmountOut:
+              type: string
+        approvalSpender:
+          type: string
+          description: EVM. The contract an ERC-20 input is approved to when it isn't `to`.
+        evmFeePin:
+          type: object
+          description: >
+            EVM. The gas limit and fees this transaction's gas was set aside from the amount at. Prepare signs
+            at these unless the chain now needs more.
+          properties:
+            gasLimit:
+              type: string
+            type:
+              type: string
+              enum: [eip1559, legacy]
+            maxFeePerGas:
+              type: string
+            maxPriorityFeePerGas:
+              type: string
+            gasPrice:
+              type: string
+        walletMint:
+          type: object
+          description: This transaction's bridge leaves a mint the wallet signs later on chainId, as a continuation.
+          properties:
+            chainId:
+              type: string
+            protocol:
+              type: string
+        mintsFunds:
+          type: boolean
+          description: This transaction is a pending CCTP mint that later transactions spend. Continued routes only.
+        deliveryCheck:
+          type: object
+          description: The final hop. The route completes when minAmount of denom arrives at recipient.
+          properties:
+            chainId:
+              type: string
+            denom:
+              type: string
+            recipient:
+              type: string
+            minAmount:
+              type: string
+            baseline:
+              type: string
+            solverOrder:
+              type: object
+              properties:
+                protocol:
+                  type: string
+                  enum: [relay, near-intents]
+                requestId:
+                  type: string
+                depositAddress:
+                  type: string
+
+    FeeTransactionDetails:
+      type: object
+      properties:
+        feeAmount:
+          type: string
+          description: Base units.
+        feeAmountUsd:
+          type: number
+        feePercentage:
+          type: number
+          description: 0.25 means 0.25%.
+        feeWalletAddress:
+          type: string
+        feeToken:
+          type: object
+          properties:
+            symbol:
+              type: string
+            address:
+              type: string
+            decimals:
+              type: integer
+        owed:
+          type: array
+          description: The part of feeAmount that pays fees owed from earlier routes, per route, in the fee token.
+          items:
+            type: object
+            properties:
+              routeId:
+                type: string
+              amount:
+                type: string
+
+    BuildResponse:
+      type: object
+      required: [success, routeId, transactions, approvalRequired, estimatedTotalGas, instructions]
+      properties:
+        success:
+          type: boolean
+        routeId:
+          type: string
+        transactions:
+          type: array
+          description: Every transaction, in the order to sign and send.
+          items:
+            $ref: '#/components/schemas/TransactionData'
+        approvalRequired:
+          type: boolean
+          description: An exact-amount token approval is among the transactions.
+        approvalTransaction:
+          $ref: '#/components/schemas/TransactionData'
+        estimatedTotalGas:
+          type: string
+        instructions:
+          type: array
+          items:
+            type: string
+        feeTransaction:
+          $ref: '#/components/schemas/FeeTransactionDetails'
+        signingProtocol:
+          type: string
+          enum: [server-signdoc]
+          description: Always server-signdoc on success. `/transaction/prepare` is available for these transactions.
+        quoteExpiresAt:
+          type: string
+          format: date-time
+        quoteExpiryWarning:
+          type: string
+        estimatedExecutionTimeSec:
+          type: number
+        warnings:
+          type: array
+          items:
+            type: string
+        simulation:
+          type: object
+          description: The result of simulating the built transactions, where the chain allows it.
+          properties:
+            simulated:
+              type: boolean
+            results:
+              type: array
+              items:
+                type: object
+                properties:
+                  chainId:
+                    type: string
+                  success:
+                    type: boolean
+                  gasUsed:
+                    type: number
+                  gasWanted:
+                    type: number
+                  error:
+                    type: string
+                  failureReason:
+                    type: string
+        feesOwed:
+          type: array
+          description: >
+            Every routing fee this address has left unpaid on earlier routes. Those the quote included are
+            already in this route's fee (`route.owedFees`, `feeTransaction.owed`).
+          items:
+            type: object
+            properties:
+              routeId:
+                type: string
+              chainId:
+                type: string
+              feeAmount:
+                type: string
+              feeToken:
+                type: object
+                properties:
+                  symbol:
+                    type: string
+                  address:
+                    type: string
+                  decimals:
+                    type: integer
+              reason:
+                type: string
+                enum: [retries_exhausted, declined]
+              createdAt:
+                type: string
+
+    PrepareRequest:
+      type: object
+      required: [routeId, userAddress, chainSigners]
+      properties:
+        routeId:
+          type: string
+        userAddress:
+          type: string
+          description: The same address as the build.
+        feeLevel:
+          $ref: '#/components/schemas/FeeLevel'
+        chainSigners:
+          type: array
+          minItems: 1
+          maxItems: 20
+          items:
+            type: object
+            required: [chainId, signerAddress]
+            properties:
+              chainId:
+                type: string
+                example: cosmos:osmosis-1
+              signerAddress:
+                type: string
+              signerInfo:
+                type: object
+                description: Required for Cosmos chains.
+                required: [pubkey, accountNumber, sequence]
+                properties:
+                  pubkey:
+                    type: string
+                    description: Base64 of the 33-byte compressed public key.
+                  algo:
+                    type: string
+                    default: secp256k1
+                    description: Accepted for compatibility. The chain decides the key type.
+                  accountNumber:
+                    type: string
+                  sequence:
+                    type: string
+                  pubkeyTypeUrl:
+                    type: string
+                    description: >
+                      Optional. On Ethereum-key Cosmos chains such as Injective it defaults to the chain's public key
+                      type URL, and a different one is refused. On other chains only the secp256k1 type URL is accepted.
+
+    PrepareResponse:
+      type: object
+      required: [success, routeId, signDocs]
+      properties:
+        success:
+          type: boolean
+        routeId:
+          type: string
+        signDocs:
+          type: array
+          items:
+            type: object
+            properties:
+              chainId:
+                type: string
+              chainNamespace:
+                type: string
+              signDocBytes:
+                type: string
+                description: >
+                  Base64. Cosmos: the SignDoc to sign with signDirect. EVM and Solana: JSON of the transaction
+                  to sign. Bitcoin: the PSBT.
+              bodyBytes:
+                type: string
+              authInfoBytes:
+                type: string
+              isFeeTransaction:
+                type: boolean
+        nonce:
+          type: string
+          description: 64 hex characters. Send it back with the signatures.
+        expiresAt:
+          type: string
+          format: date-time
+        expiresInMs:
+          type: integer
+        error:
+          type: string
+
+    SubmitRequest:
+      type: object
+      required: [routeId, userAddress, signedTransactions]
+      properties:
+        routeId:
+          type: string
+        userAddress:
+          type: string
+        signedTransactions:
+          type: array
+          minItems: 1
+          maxItems: 20
+          description: Every signed transaction, in build order.
+          items:
+            type: object
+            required: [chainId, signedTxBytes]
+            properties:
+              chainId:
+                type: string
+              signedTxBytes:
+                type: string
+                description: Cosmos base64, EVM 0x hex, Solana base64, Bitcoin raw transaction hex.
+              isFeeTransaction:
+                type: boolean
+                description: Ignored. The server knows which transaction pays the fee.
+
+    SubmitSignaturesRequest:
+      type: object
+      required: [routeId, userAddress, nonce, signatures]
+      properties:
+        routeId:
+          type: string
+        userAddress:
+          type: string
+        nonce:
+          type: string
+          pattern: '^[0-9a-f]{64}$'
+          description: The nonce from `/transaction/prepare`.
+        signatures:
+          type: array
+          minItems: 1
+          maxItems: 20
+          items:
+            type: object
+            required: [chainId, signature]
+            properties:
+              chainId:
+                type: string
+              signature:
+                type: string
+                description: >
+                  Cosmos: base64 of the 64-byte signature. Other chains: the signed transaction (EVM 0x hex,
+                  Solana base64, Bitcoin raw transaction hex).
+              isFeeTransaction:
+                type: boolean
+
+    BroadcastResult:
+      type: object
+      properties:
+        chainId:
+          type: string
+        txHash:
+          type: string
+        status:
+          type: string
+          enum: [pending, success, failed]
+        isFeeTransaction:
+          type: boolean
+        carriesFee:
+          type: boolean
+        height:
+          type: integer
+        gasUsed:
+          type: string
+        error:
+          type: string
+
+    SubmitResponse:
+      type: object
+      required: [success, routeId, results]
+      properties:
+        success:
+          type: boolean
+        routeId:
+          type: string
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/BroadcastResult'
+        pendingSteps:
+          type: array
+          description: Indexes of transactions the server will broadcast once their funds arrive.
+          items:
+            type: integer
+        alreadySubmitted:
+          type: boolean
+          description: This route was submitted before. The response is its current state, and nothing was broadcast again.
+        bridgeContinuations:
+          type: array
+          description: Steps that need a second, destination-chain transaction from the wallet.
+          items:
+            $ref: '#/components/schemas/BridgeContinuationStatus'
+        executionState:
+          $ref: '#/components/schemas/ExecutionState'
+        recoveryInstructions:
+          type: array
+          items:
+            type: string
+
+    BridgeContinuationStatus:
+      type: object
+      required: [protocol, phase, ready, stepIndex, sourceChainId, destinationChainId]
+      properties:
+        protocol:
+          type: string
+          enum: [cctp, wormhole]
+        phase:
+          type: string
+          enum:
+            - waiting_for_vaa
+            - waiting_for_attestation
+            - ready_to_redeem
+            - ready_to_mint
+            - attestation_expired
+            - reattesting
+            - completed
+            - failed
+        ready:
+          type: boolean
+        continuationRequired:
+          type: boolean
+          description: True until the step is completed or failed. Continue every entry where this is true.
+        stepIndex:
+          type: integer
+          description: Send it back on `/transaction/continuation` and its ack.
+        sourceTxHash:
+          type: string
+        sourceChainId:
+          type: string
+        destinationChainId:
+          type: string
+        destinationChainNamespace:
+          type: string
+          description: The kind of key that signs the destination transaction.
+        destinationTxHash:
+          type: string
+        pollIntervalMs:
+          type: integer
+        expectedWaitSec:
+          type: integer
+        error:
+          type: string
+
+    ContinuationRequest:
+      type: object
+      required: [routeId, userAddress]
+      properties:
+        routeId:
+          type: string
+        userAddress:
+          type: string
+        signerAddress:
+          type: string
+          description: The signer and payer on the destination chain. Required while a continuation is open.
+        stepIndex:
+          type: integer
+          description: Which continuation. Defaults to the first open one.
+        feeLevel:
+          $ref: '#/components/schemas/FeeLevel'
+
+    ContinuationResponse:
+      type: object
+      required: [success, routeId, ready]
+      properties:
+        success:
+          type: boolean
+        routeId:
+          type: string
+        ready:
+          type: boolean
+        bridge:
+          $ref: '#/components/schemas/BridgeContinuationStatus'
+        transaction:
+          $ref: '#/components/schemas/TransactionData'
+        error:
+          type: string
+
+    ContinuationAckRequest:
+      type: object
+      required: [routeId, userAddress]
+      properties:
+        routeId:
+          type: string
+        userAddress:
+          type: string
+        txHash:
+          type: string
+          description: Required unless status is failed.
+        stepIndex:
+          type: integer
+        status:
+          type: string
+          enum: [success, failed]
+          default: success
+          description: Anything other than failed counts as success.
+        error:
+          type: string
+          description: Why it failed. Up to 500 characters are kept.
+        identityAuth:
+          $ref: '#/components/schemas/IdentityAuth'
+
+    StuckFunds:
+      type: object
+      properties:
+        denom:
+          type: string
+        amount:
+          type: string
+        chainId:
+          type: string
+        address:
+          type: string
+        decimals:
+          type: integer
+
+    ExecutionState:
+      type: object
+      properties:
+        routeId:
+          type: string
+        userAddress:
+          type: string
+        status:
+          type: string
+          enum: [pending, in_progress, partial_failure, completed, failed]
+        steps:
+          type: array
+          items:
+            type: object
+            properties:
+              stepIndex:
+                type: integer
+              chainId:
+                type: string
+              txHash:
+                type: string
+              status:
+                type: string
+                enum: [pending, waiting_for_funds, broadcasting, broadcast, confirmed, failed, stuck]
+              error:
+                type: string
+              stuckFunds:
+                $ref: '#/components/schemas/StuckFunds'
+              bridge:
+                type: object
+                description: >
+                  Raw continuation state for a step that needs a destination-chain transaction. Read
+                  `bridgeContinuations` instead.
+                additionalProperties: true
+              feeUnpaid:
+                type: boolean
+        startedAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        error:
+          type: string
+
+    RecoveryResponse:
+      type: object
+      required: [success, executionState, recoveryInstructions]
+      properties:
+        success:
+          type: boolean
+        executionState:
+          $ref: '#/components/schemas/ExecutionState'
+        recoveryInstructions:
+          type: array
+          items:
+            type: string
+        bridgeContinuations:
+          type: array
+          description: >
+            Every step that has a continuation, in the submit response's shape. Includes continuations that
+            started after submit, when routing broadcast the source transaction itself.
+          items:
+            $ref: '#/components/schemas/BridgeContinuationStatus'
+        completion:
+          type: object
+          nullable: true
+          description: The settled outcome, once known. Kept for 24 hours, so it can be null for an older route.
+          properties:
+            outcome:
+              type: string
+              enum: [completed, failed, unresolved, awaiting_continuation]
+            revenueReported:
+              type: boolean
+            refundRequested:
+              type: boolean
+              description: The route failed and a refund of the routing fee was requested.
+            feeUnpaid:
+              type: boolean
+            recheckInMs:
+              type: integer
+            updatedAt:
+              type: string
+              format: date-time
+        feeRetry:
+          $ref: '#/components/schemas/FeeRetryState'
+
+    FeeRetryState:
+      type: object
+      required: [phase, attempts, maxRetries, chainId, updatedAt]
+      properties:
+        phase:
+          type: string
+          enum: [awaiting_signature, confirming, paid, owed]
+        attempts:
+          type: integer
+        maxRetries:
+          type: integer
+          example: 2
+        chainId:
+          type: string
+        lastTxHash:
+          type: string
+        lastError:
+          type: string
+        updatedAt:
+          type: string
+          format: date-time
+
+    StatusRequest:
+      type: object
+      properties:
+        txHash:
+          type: string
+          description: 64 hex characters, no 0x prefix (Peggy accepts either).
+        chainId:
+          type: string
+        transactions:
+          type: array
+          items:
+            type: object
+            required: [txHash, chainId]
+            properties:
+              txHash:
+                type: string
+              chainId:
+                type: string
+        protocol:
+          type: string
+          enum: [relay, near-intents, peggy]
+        requestId:
+          type: string
+          description: Relay. 0x and 64 hex characters.
+        depositAddress:
+          type: string
+          pattern: '^[0-9A-Za-z]{20,90}$'
+          description: NEAR Intents.
+
+    TxStatus:
+      type: object
+      properties:
+        txHash:
+          type: string
+        chainId:
+          type: string
+        status:
+          type: string
+          enum: [success, failed, not_found, unknown]
+        height:
+          type: integer
+        code:
+          type: integer
+        rawLog:
+          type: string
+        gasUsed:
+          type: string
+        gasWanted:
+          type: string
+        timestamp:
+          type: string
+
+    StatusResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        txHash:
+          type: string
+        chainId:
+          type: string
+        status:
+          type: string
+          enum: [success, failed, not_found, unknown]
+        height:
+          type: integer
+        code:
+          type: integer
+        rawLog:
+          type: string
+        gasUsed:
+          type: string
+        gasWanted:
+          type: string
+        timestamp:
+          type: string
+        transactions:
+          type: array
+          items:
+            $ref: '#/components/schemas/TxStatus'
+        protocol:
+          type: string
+        requestId:
+          type: string
+        depositAddress:
+          type: string
+        bridge:
+          type: object
+          additionalProperties: true
+          description: The bridge's own status for the order or transfer.
+
+    NearIntentsRecord:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [KNOWN_DEPOSIT_TX, PENDING_DEPOSIT, INCOMPLETE_DEPOSIT, PROCESSING, SUCCESS, REFUNDED, FAILED]
+        updatedAt:
+          type: string
+          format: date-time
+        quoteResponse:
+          type: object
+          properties:
+            quoteRequest:
+              type: object
+              properties:
+                swapType:
+                  type: string
+                originAsset:
+                  type: string
+                destinationAsset:
+                  type: string
+                amount:
+                  type: string
+                refundTo:
+                  type: string
+                refundType:
+                  type: string
+                recipient:
+                  type: string
+                recipientType:
+                  type: string
+                deadline:
+                  type: string
+                  format: date-time
+            quote:
+              type: object
+              properties:
+                depositAddress:
+                  type: string
+                depositMemo:
+                  type: string
+                amountIn:
+                  type: string
+                amountOut:
+                  type: string
+                minAmountOut:
+                  type: string
+                deadline:
+                  type: string
+                  format: date-time
+        swapDetails:
+          type: object
+          properties:
+            depositedAmount:
+              type: string
+              nullable: true
+            amountIn:
+              type: string
+              nullable: true
+            amountOut:
+              type: string
+              nullable: true
+            refundedAmount:
+              type: string
+              nullable: true
+            refundReason:
+              type: string
+              nullable: true
+            originChainTxHashes:
+              type: array
+              items:
+                type: object
+                properties:
+                  hash:
+                    type: string
+                  explorerUrl:
+                    type: string
+            destinationChainTxHashes:
+              type: array
+              items:
+                type: object
+                properties:
+                  hash:
+                    type: string
+                  explorerUrl:
+                    type: string
+
+    StrandedRoute:
+      type: object
+      description: Where a failed route's funds are, and where they were going.
+      properties:
+        routeId:
+          type: string
+        failedAt:
+          type: string
+          format: date-time
+        resumes:
+          type: object
+          description: The stranded route this route itself continued, when it is a continuation.
+          properties:
+            routeId:
+              type: string
+            txIndex:
+              type: integer
+            target:
+              type: string
+              enum: [return]
+        destination:
+          type: object
+          properties:
+            chainId:
+              type: string
+            token:
+              type: string
+            symbol:
+              type: string
+            decimals:
+              type: integer
+            recipient:
+              type: string
+            minAmount:
+              type: string
+        origin:
+          type: object
+          description: Where a return sends the funds. Absent when not recorded.
+          properties:
+            chainId:
+              type: string
+            token:
+              type: string
+            recipient:
+              type: string
+        stranded:
+          type: object
+          properties:
+            chainId:
+              type: string
+            token:
+              type: string
+            amount:
+              type: string
+            address:
+              type: string
+        pendingMint:
+          type: object
+          description: >
+            The funds are a Circle CCTP mint the wallet hasn't signed yet. `stranded.amount` is what the mint pays.
+            A continue or return signs the mint first.
+          properties:
+            protocol:
+              type: string
+              enum: [cctp]
+            sourceChainId:
+              type: string
+            sourceTxHash:
+              type: string
+            chainId:
+              type: string
+            amount:
+              type: string
+            attested:
+              type: boolean
+        failedStep:
+          type: object
+          properties:
+            txIndex:
+              type: integer
+            chainId:
+              type: string
+            error:
+              type: string
+
+    BlockedCode:
+      type: string
+      description: Why a stranded route can't be continued or returned right now.
+      enum:
+        - insufficient_gas
+        - amount_below_fees
+        - amount_below_solver_minimum
+        - no_path
+        - source_not_found
+        - destination_not_found
+        - route_sunset
+        - decimals_mismatch
+        - max_hops_exceeded
+        - search_limit_exceeded
+        - timeout
+        - estimation_failed
+        - below_minimum_received
+        - no_route
+        - quote_error
+        - origin_unknown
+
+    IdentityAuth:
+      type: object
+      description: A signed proof that the caller controls userAddress. See Access and headers.
+      required: [message, family, address, signature]
+      properties:
+        message:
+          type: string
+        family:
+          type: string
+          enum: [evm, cosmos, solana, bitcoin]
+        address:
+          type: string
+        signature:
+          type: string
+        publicKey:
+          type: string
+          description: Cosmos only.
+
+    HealthResponse:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [pass, warn, fail]
+        version:
+          type: string
+          example: 2.17.19
+        releaseId:
+          type: string
+        serviceId:
+          type: string
+        description:
+          type: string
+        checks:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: object
+              properties:
+                componentType:
+                  type: string
+                observedValue: {}
+                observedUnit:
+                  type: string
+                status:
+                  type: string
+                  enum: [pass, warn, fail]
+                time:
+                  type: string
+                  format: date-time
+                output:
+                  type: string
+        output:
+          type: string
+        ready:
+          type: boolean

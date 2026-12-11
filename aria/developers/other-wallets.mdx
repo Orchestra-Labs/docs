@@ -1,0 +1,74 @@
+---
+title: "Alongside other wallets"
+description: "Aria works on sites built for MetaMask, Keplr and Phantom, and shares the page with them when they're installed too."
+---
+
+## Built on the standard interfaces
+
+Aria speaks the same interfaces the common wallets do, so a site built for one of them works with Aria without changes:
+
+| Chain family | Interface | Sites built for |
+| --- | --- | --- |
+| EVM | EIP-1193 provider, found through EIP-6963 | MetaMask and other Ethereum wallets |
+| Cosmos | Keplr's provider API (`enable`, `getKey`, `signDirect`, `signAmino`, `sendTx`, offline signers) | Keplr |
+| Solana | Wallet Standard, plus a `window.solana` provider | Phantom and the Solana wallet adapter |
+| Bitcoin | A WBIP004 entry in `window.btc_providers`, plus `window.bitcoin` | Sites that list WBIP004 providers |
+
+These are open standards, and using them is what lets any wallet work with any site. Aria isn't affiliated with MetaMask, Keplr or Phantom; their names here only say which sites Aria works with.
+
+## How a site finds Aria
+
+When several wallets are installed, each one announces itself and the site lists them all. Aria announces itself the same way whatever else is installed:
+
+- **EVM**: an EIP-6963 announcement as **Aria Wallet**, rdns `org.orchestralabs.aria`.
+- **Solana**: a Wallet Standard registration as **Aria Wallet**.
+- **Bitcoin**: a WBIP004 entry in `window.btc_providers`, with `id: "aria"` and the name **Aria Wallet**.
+- **Cosmos**: `window.aria`, which is always Aria.
+
+Sites that use these show Aria in their wallet list next to MetaMask, Keplr, Trust and the rest, and the user picks one.
+
+```javascript
+// EVM: pick Aria from the EIP-6963 announcements
+const wallets = new Map();
+window.addEventListener("eip6963:announceProvider", (event) => {
+  wallets.set(event.detail.info.rdns, event.detail);
+});
+window.dispatchEvent(new Event("eip6963:requestProvider"));
+
+const aria = wallets.get("org.orchestralabs.aria");
+if (aria) {
+  const accounts = await aria.provider.request({ method: "eth_requestAccounts" });
+}
+```
+
+## The shared page globals
+
+Older sites read a single global such as `window.ethereum` or `window.keplr`, and only one wallet can hold each. Aria takes one of these only when no other wallet holds it, and leaves it replaceable so a wallet that loads later can take it. Aria never overwrites or locks another wallet's global.
+
+| Global | Holds |
+| --- | --- |
+| `window.aria` | Always Aria |
+| `window.aria.ethereum`, `window.aria.solana`, `window.aria.bitcoin` | Always Aria's EVM, Solana and Bitcoin providers |
+| `window.ethereum` | Aria only if no other EVM wallet holds it |
+| `window.keplr` | Aria only if Keplr or another Cosmos wallet doesn't hold it |
+| `window.solana` | Aria only if no other Solana wallet holds it |
+| `window.bitcoin` | Aria only if no other Bitcoin wallet holds it |
+
+So a site that only reads `window.ethereum` or `window.keplr` gets whichever wallet holds it. To reach Aria for certain, use EIP-6963 or the Wallet Standard, or `window.aria`.
+
+```javascript
+// Tell whether the shared globals are Aria
+const ethereumIsAria = window.ethereum?.isAria === true;
+const solanaIsAria = window.solana?.isAria === true;
+const keplrIsAria = Boolean(window.aria) && window.keplr === window.aria;
+```
+
+<Note>
+  Aria's EVM provider sets `isMetaMask: true` and its Solana provider sets `isPhantom: true`, as well as `isAria: true`, because some sites only offer a connect button to providers that say they're MetaMask or Phantom. Check `isAria` first when you need to know which wallet you have.
+</Note>
+
+## For users with several wallets
+
+- On a site with a wallet list, choose **Aria Wallet**.
+- On a site with a single **Connect** button, the site uses whichever wallet holds `window.ethereum` or `window.keplr`, usually the one that loaded first. To use Aria there, turn the other wallet off in `chrome://extensions` while you use that site.
+- Each wallet keeps its own list of connected sites. Connecting Aria doesn't change what you approved in another wallet.

@@ -1,0 +1,128 @@
+---
+title: "Quickstart"
+description: "Get access, find a route, build it, sign it and follow it until the funds arrive."
+---
+
+This walks through one route: 100 USDC from Ethereum to Base. The examples use `curl` and JavaScript with ethers v6.
+
+The base URL is `https://api.bridge.orchestralabs.org/api/v1`.
+
+<Note>
+  The API is moving to `api.bridge.orchestralabs.org`. Its current address, `https://bridge.orchestralabs.org/api/v1`, serves the same API and keeps working.
+</Note>
+
+<Steps>
+  <Step title="Get access">
+    Email [dblackstone@orchestralabs.org](mailto:dblackstone@orchestralabs.org?subject=Routing%20API%20access) with the subject **Routing API access** and a line on what you are building.
+
+    There are no API keys yet, and no request needs one. See [Access and headers](/routing/access).
+  </Step>
+
+  <Step title="Find routes">
+    Ask for routes with the source and destination chain, the two tokens, the amount in base units and the sender's address.
+
+    ```bash
+    curl -X POST https://api.bridge.orchestralabs.org/api/v1/routes/find \
+      -H "Content-Type: application/json" \
+      -d '{
+        "fromChain": "eip155:1",
+        "toChain": "eip155:8453",
+        "fromToken": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+        "toToken": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+        "fromAmount": "100000000",
+        "userAddress": "0xYourUserAddress"
+      }'
+    ```
+
+    The response has up to three routes, best first, in `routes`. Each has an `id`, the `estimatedToAmount` that should arrive, its `steps`, its fees and an `expiresAt`. Show them to the user and let them choose. `bestRoute` is the first one.
+
+    To fix what arrives instead, send `toAmount` in place of `fromAmount`. See [Send and receive amounts](/routing/concepts/exact-amounts).
+  </Step>
+
+  <Step title="Build the transactions">
+    Send the chosen route back exactly as you received it, with its `id` and the same sender.
+
+    ```javascript
+    const API = "https://api.bridge.orchestralabs.org/api/v1";
+    const post = (path, body) =>
+      fetch(API + path, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      }).then((r) => r.json());
+
+    const route = found.routes[0];
+    const build = await post("/transaction/build", {
+      routeId: route.id,
+      userAddress,
+      route,
+    });
+    ```
+
+    `build.transactions` lists every transaction in the order to sign and send. When a token approval is needed, it is in the list just before the transaction that spends the token, for the exact amount.
+
+    Build before `route.expiresAt`. If the quote has expired, the build answers 410 and you find routes again.
+  </Step>
+
+  <Step title="Sign">
+    Ask routing for the exact payload of each transaction, then have the user's wallet sign each one. Routing never sees the user's keys.
+
+    ```javascript
+    // wallet: an ethers v6 Wallet, or any signer that signs without sending
+    const prep = await post("/transaction/prepare", {
+      routeId: build.routeId,
+      userAddress,
+      chainSigners: [{ chainId: "eip155:1", signerAddress: userAddress }],
+    });
+
+    const signatures = [];
+    for (const doc of prep.signDocs) {
+      const tx = JSON.parse(atob(doc.signDocBytes));
+      const signed = await wallet.signTransaction({
+        chainId: tx.chainId,
+        to: tx.to,
+        data: tx.data,
+        value: BigInt(tx.value || "0"),
+        nonce: tx.nonce,
+        gasLimit: BigInt(tx.gasLimit),
+        ...(tx.type === "eip1559"
+          ? { type: 2, maxFeePerGas: BigInt(tx.maxFeePerGas), maxPriorityFeePerGas: BigInt(tx.maxPriorityFeePerGas) }
+          : { type: 0, gasPrice: BigInt(tx.gasPrice) }),
+      });
+      signatures.push({ chainId: doc.chainId, signature: signed });
+    }
+    ```
+
+    Cosmos, Solana and Bitcoin sign differently. See [Signing](/routing/concepts/signing).
+  </Step>
+
+  <Step title="Submit">
+    Send all the signatures in one request, with the `nonce` from the prepare step.
+
+    ```javascript
+    const submitted = await post("/transaction/submit-signatures", {
+      routeId: build.routeId,
+      userAddress,
+      nonce: prep.nonce,
+      signatures,
+    });
+    ```
+
+    Check `submitted.success`: a bad signature or a failed broadcast answers 200 with `success` false and the reason in `results`.
+
+    Routing broadcasts what can go out now and returns. A transaction that waits for funds from an earlier step is sent by routing when those funds arrive. If `bridgeContinuations` is present, here or later in the route's progress, the wallet has one more transaction to sign. See [Multi-step routes](/routing/concepts/multi-step-routes).
+
+    A route is broadcast once. Submitting it again returns its state instead of a second broadcast.
+  </Step>
+
+  <Step title="Track to delivery">
+    Poll the route's progress until its `status` is `completed`, `failed` or `partial_failure`. This call needs a signed proof that the user controls the address, sent in `X-Identity-Auth`. A proof lasts up to 5 minutes, so make a new one when it expires. [Access and headers](/routing/access#signed-proofs) shows how to make one.
+
+    ```bash
+    curl "https://api.bridge.orchestralabs.org/api/v1/transaction/recovery/ROUTE_ID?userAddress=0xYourUserAddress" \
+      -H "X-Identity-Auth: BASE64_OF_THE_PROOF_JSON"
+    ```
+
+    `completed` means every step is confirmed on chain, including the delivery to the recipient. See [Status tracking](/routing/concepts/status-tracking).
+  </Step>
+</Steps>

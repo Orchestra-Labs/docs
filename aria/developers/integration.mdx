@@ -1,0 +1,254 @@
+---
+title: "Integration guide"
+description: "Connect a Cosmos dApp to Aria Wallet through the injected window.aria provider."
+---
+
+## Quick start
+
+Aria adds itself to every page as `window.aria`, so there is no SDK to install.
+
+```javascript
+// 1. Check that Aria is installed
+if (!window.aria) {
+  throw new Error("Aria Wallet is not installed");
+}
+
+// 2. Ask to connect to a chain
+await window.aria.enable("cosmoshub-4");
+
+// 3. Get the user's account
+const key = await window.aria.getKey("cosmoshub-4");
+
+console.log("Address:", key.bech32Address);
+console.log("Public key:", key.pubKey);
+console.log("Algorithm:", key.algo);
+```
+
+For EVM, Solana and Bitcoin, see [EVM chains](/aria/developers/evm-chains), [Solana](/aria/developers/solana) and [Bitcoin](/aria/developers/bitcoin).
+
+## Detecting Aria
+
+Aria's content script starts at `document_start`, but it adds `window.aria` by loading a script into the page, so `window.aria` can appear after your first scripts run. Wait for the document to finish loading before you decide the wallet is missing.
+
+Aria is added to the top-level page only, not to iframes.
+
+```javascript
+async function getAria() {
+  if (window.aria || document.readyState === "complete") {
+    return window.aria;
+  }
+
+  return new Promise((resolve) => {
+    const onReady = () => {
+      if (document.readyState === "complete") {
+        document.removeEventListener("readystatechange", onReady);
+        resolve(window.aria);
+      }
+    };
+    document.addEventListener("readystatechange", onReady);
+  });
+}
+
+const aria = await getAria();
+if (aria) {
+  await aria.enable("cosmoshub-4");
+}
+```
+
+<Tip>
+  Aria fires `aria_keystorechange` and `keplr_keystorechange` on `window` once `window.aria` is in place, so you can listen for those instead of polling. `await window.aria.ping()` resolves once the wallet answers.
+</Tip>
+
+## Connecting to the wallet
+
+Call `enable()` to ask for access to one or more chains. Aria shows the user a connect screen unless:
+
+- the user already approved your site in this browser session, in any chain family (one approval covers EVM, Solana, Bitcoin and Cosmos), or
+- the user turned connection prompts off for your site, or by default.
+
+See [Connecting to sites](/aria/connecting-to-sites) for what the user sees.
+
+```javascript
+await window.aria.enable("cosmoshub-4");
+
+const key = await window.aria.getKey("cosmoshub-4");
+// {
+//   name: "Aria",                 // the active wallet's name, as the user set it
+//   algo: "secp256k1",            // or "ethsecp256k1" on Ethereum-key chains
+//   pubKey: Uint8Array,           // raw public key bytes
+//   address: Uint8Array,          // the raw bytes bech32Address encodes, as Keplr returns them
+//   bech32Address: "cosmos1...",
+//   isNanoLedger: false           // true when the active wallet is a Ledger
+// }
+```
+
+### AriaKey properties
+
+| Property | Type | Description |
+| --- | --- | --- |
+| `name` | string | The active wallet's name in Aria |
+| `algo` | string | `"secp256k1"`, or `"ethsecp256k1"` on chains with Ethereum-style keys |
+| `pubKey` | Uint8Array | Raw public key bytes |
+| `address` | Uint8Array | The raw address bytes that `bech32Address` encodes (20 bytes for most chains) |
+| `bech32Address` | string | The address as text, such as `cosmos1...` |
+| `isNanoLedger` | boolean | Whether the active wallet is a Ledger |
+
+## Multi-chain support
+
+Enable several chains in one call. Each chain gets its own address from the same recovery phrase.
+
+```javascript
+await window.aria.enable(["cosmoshub-4", "osmosis-1"]);
+
+const cosmosKey = await window.aria.getKey("cosmoshub-4");
+const osmosisKey = await window.aria.getKey("osmosis-1");
+
+// Same key here (both chains use coin type 118), with each chain's address prefix
+console.log(cosmosKey.bech32Address);  // cosmos1...
+console.log(osmosisKey.bech32Address); // osmo1...
+```
+
+`getKey()` works for any chain in Aria's registry, whether or not the user has turned it on in the wallet. For a chain outside the registry, see [Adding chains](/aria/developers/adding-chains).
+
+## Keplr compatibility
+
+Aria follows Keplr's provider API, so an integration written for Keplr works with Aria. When Keplr isn't installed, Aria also answers on `window.keplr`.
+
+```javascript
+// Always Aria
+await window.aria.enable("cosmoshub-4");
+
+// Aria only when no other wallet holds window.keplr
+await window.keplr.enable("cosmoshub-4");
+
+// Whether window.keplr is Aria
+const keplrIsAria = Boolean(window.aria) && window.keplr === window.aria;
+```
+
+<Note>
+  `window.aria` always points to Aria and can't be replaced. Aria takes `window.keplr` only when no other wallet holds it, and leaves it replaceable, so with Keplr installed `window.keplr` is Keplr. Offer Aria as its own choice through `window.aria`. See [Alongside other wallets](/aria/developers/other-wallets).
+</Note>
+
+## Using cosmos-kit
+
+cosmos-kit's `@cosmos-kit/aria-extension` adapter connects through `window.aria`, so it needs no WalletConnect setup.
+
+```bash
+npm install @cosmos-kit/react @cosmos-kit/aria-extension chain-registry
+```
+
+```javascript
+import { ChainProvider, useChain } from "@cosmos-kit/react";
+import { wallets as ariaWallets } from "@cosmos-kit/aria-extension";
+import { chains, assets } from "chain-registry";
+
+function App() {
+  return (
+    <ChainProvider chains={chains} assetLists={assets} wallets={[...ariaWallets]}>
+      <ConnectButton />
+    </ChainProvider>
+  );
+}
+
+function ConnectButton() {
+  const { connect, disconnect, address, isWalletConnected, getSigningStargateClient } =
+    useChain("cosmoshub");
+
+  if (!isWalletConnected) {
+    return <button onClick={connect}>Connect Wallet</button>;
+  }
+
+  const send = async () => {
+    const client = await getSigningStargateClient();
+    const result = await client.sendTokens(
+      address,
+      "cosmos1recipient...",
+      [{ denom: "uatom", amount: "1000000" }],
+      "auto"
+    );
+    console.log("TX hash:", result.transactionHash);
+  };
+
+  return (
+    <div>
+      <p>Connected: {address}</p>
+      <button onClick={send}>Send 1 ATOM</button>
+      <button onClick={disconnect}>Disconnect</button>
+    </div>
+  );
+}
+```
+
+## Account change events
+
+Aria fires these events on `window` for sites connected for Cosmos in this browser session:
+
+- when the user switches to a different wallet in Aria, and
+- when the user removes your site from Connected Apps.
+
+Re-read the key when one fires. After a removal, your site's next `enable()` or `getKey()` asks the user to connect again.
+
+```javascript
+window.addEventListener("keplr_keystorechange", async () => {
+  const key = await window.aria.getKey("cosmoshub-4");
+  updateUserAccount(key);
+});
+
+// The same, through the provider, as cosmos-kit attaches it
+window.aria.on("keplr_keystorechange", onChange);
+window.aria.off("keplr_keystorechange", onChange);
+```
+
+Each change fires all three names: `aria_keystore_change`, `aria_keystorechange` and `keplr_keystorechange`. `window.aria.on()` and `off()` accept any of the three and ignore other names.
+
+## Error handling
+
+Calls reject with an `Error` whose `message` says what happened.
+
+```javascript
+async function connectWallet() {
+  try {
+    await window.aria.enable("cosmoshub-4");
+    return await window.aria.getKey("cosmoshub-4");
+  } catch (error) {
+    if (error.message.includes("rejected")) {
+      // The user rejected the request
+    } else if (error.message.startsWith("Unknown chain")) {
+      // Not in Aria's registry: add it with addChain()
+    } else if (error.message === "Wallet is locked") {
+      // Ask the user to unlock Aria
+    } else {
+      console.error("Connection failed:", error);
+    }
+    return null;
+  }
+}
+```
+
+### Common errors
+
+| Error | Cause | What to do |
+| --- | --- | --- |
+| `User rejected the connection request` | The user rejected the connect screen, or rejected your site in the last 5 seconds | Show a message and let them retry |
+| `User rejected the signing request` | The user rejected a signing screen | Show a message |
+| `Unknown chain: <id>. Add it via experimentalSuggestChain().` | The chain isn't in Aria's registry and your site hasn't added it. `enable()` doesn't check chains, so this comes from `getKey()` or a signing call. | Use `addChain()` |
+| `Wallet is locked` | The user hasn't unlocked Aria | Ask the user to unlock the wallet |
+| `This site is not connected. Connect before signing.` | A signing or `addChain()` call before your site connected | Call `enable()` first |
+| `Signer address mismatch` | The `signer` you passed isn't the wallet's address on that chain | Use the address from `getKey()` |
+| `This request is for <chainId>, but its sign doc is for <other>. Aria won't sign it.` | The sign doc's chain ID differs from the `chainId` argument | Pass the same chain in both |
+| `Connection approval request timed out`, `Signing approval request timed out` | The approval screen was open for 2 minutes without an answer | Let the user retry |
+| `Request <method> timed out` | No answer within 3 minutes | Retry the request |
+
+## TypeScript
+
+There is no published types package. Copy the interface from the [API reference](/aria/developers/api-reference#type-definitions) and declare the global:
+
+```typescript
+declare global {
+  interface Window {
+    aria?: InjectedAria; // from the API reference
+  }
+}
+
+const key = await window.aria?.getKey("cosmoshub-4");
+```

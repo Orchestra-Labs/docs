@@ -1,0 +1,304 @@
+---
+title: "API reference"
+description: "Every method on the window.aria provider, with parameters, return values and types."
+---
+
+## Overview
+
+Aria exposes its Cosmos API on `window.aria`, and on `window.keplr` when no other wallet holds it (see [Alongside other wallets](/aria/developers/other-wallets)). `window.aria` also carries the other chain families' providers:
+
+| Property | What it is |
+| --- | --- |
+| `window.aria.ethereum` | The EIP-1193 provider. See [EVM chains](/aria/developers/evm-chains). |
+| `window.aria.solana` | The Solana provider. See [Solana](/aria/developers/solana). |
+| `window.aria.bitcoin` | The Bitcoin provider. See [Bitcoin](/aria/developers/bitcoin). |
+| `window.aria.version` | `"1.0.0"` |
+| `window.aria.mode` | `"extension"` |
+
+Every call resolves or rejects within 3 minutes on the page, and an approval screen left open closes after 2 minutes. See [Error handling](/aria/developers/integration#error-handling).
+
+## Connection
+
+### enable(chainIds)
+
+Asks to connect your site. `chainIds` is a chain ID or an array of them. Shows the connect screen unless the site is already approved in this browser session, in any chain family, or connection prompts are off for it. It doesn't check that the chains exist.
+
+**Returns:** `Promise<void>` once the site is approved.
+
+```javascript
+await window.aria.enable("cosmoshub-4");
+await window.aria.enable(["cosmoshub-4", "osmosis-1"]);
+```
+
+### getKey(chainId)
+
+Gets the user's key for a chain in Aria's registry, or one your site added with `addChain()`. Like `enable()`, it asks the user to connect if the site isn't approved yet.
+
+**Returns:** `Promise<AriaKey>`
+
+```javascript
+const key = await window.aria.getKey("cosmoshub-4");
+// {
+//   name: "Aria",                  // the active wallet's name
+//   algo: "secp256k1",
+//   pubKey: Uint8Array(33),
+//   address: Uint8Array(20),       // the raw bytes bech32Address encodes
+//   bech32Address: "cosmos1abc...",
+//   isNanoLedger: false
+// }
+```
+
+### disconnect()
+
+Clears the calling site's Cosmos approval for the current browser session. A site can only disconnect itself: Aria takes the origin from the browser, not from the page. The site stays in the user's Connected Apps until the user removes it there, and a site still listed there can keep signing.
+
+**Returns:** `Promise<void>`
+
+### disable(chainIds?)
+
+The same as `disconnect()`. Aria accepts `chainIds` for Keplr compatibility and ignores it: there is no per-chain access to remove.
+
+**Returns:** `Promise<void>`
+
+### ping()
+
+Resolves once the wallet answers. No screen, no connection needed.
+
+**Returns:** `Promise<void>`
+
+## Signing
+
+`signAmino`, `signDirect` and `signArbitrary` need a connected site. Aria shows the user a signing screen unless signing prompts are off for your site. The `signer` you pass must be the wallet's address on that chain, and the sign doc's chain must match `chainId`, or Aria refuses to sign. For a bank send, Aria also refuses a recipient that isn't a valid address on the chain.
+
+### signAmino(chainId, signer, signDoc)
+
+Signs a transaction with Amino (legacy JSON) encoding.
+
+**Returns:** `Promise<AminoSignResponse>`
+
+```javascript
+const signDoc = {
+  chain_id: "cosmoshub-4",
+  account_number: "12345",
+  sequence: "0",
+  fee: { amount: [{ denom: "uatom", amount: "5000" }], gas: "200000" },
+  msgs: [{
+    type: "cosmos-sdk/MsgSend",
+    value: {
+      from_address: "cosmos1...",
+      to_address: "cosmos1...",
+      amount: [{ denom: "uatom", amount: "1000000" }]
+    }
+  }],
+  memo: ""
+};
+
+const { signed, signature } = await window.aria.signAmino("cosmoshub-4", "cosmos1...", signDoc);
+// signature = { pub_key: { type: "tendermint/PubKeySecp256k1", value: "..." }, signature: "base64..." }
+```
+
+### signDirect(chainId, signer, signDoc)
+
+Signs a transaction with Direct (Protobuf) encoding. `signDoc.accountNumber` can be a `bigint`, a `number` or a `Long`.
+
+**Returns:** `Promise<DirectSignResponse>`. `signed.bodyBytes` and `signed.authInfoBytes` are `Uint8Array`s, and `signed.accountNumber` comes back in the type you passed (a `bigint` if Aria can't tell).
+
+```javascript
+const { signed, signature } = await window.aria.signDirect("cosmoshub-4", "cosmos1...", {
+  bodyBytes,      // Uint8Array: Protobuf-encoded TxBody
+  authInfoBytes,  // Uint8Array: Protobuf-encoded AuthInfo
+  chainId: "cosmoshub-4",
+  accountNumber: 12345n
+});
+```
+
+### signArbitrary(chainId, signer, data)
+
+Signs arbitrary data with ADR-036, for sign-in or other off-chain uses. `data` is a string or a `Uint8Array`.
+
+**Returns:** `Promise<StdSignature>`
+
+```javascript
+const signature = await window.aria.signArbitrary(
+  "cosmoshub-4",
+  "cosmos1...",
+  "Sign in to My dApp at 2026-01-01T00:00:00Z"
+);
+// { pub_key: { type: "tendermint/PubKeySecp256k1", value: "..." }, signature: "base64..." }
+```
+
+### verifyArbitrary(chainId, signer, data, signature)
+
+Checks a signature made by `signArbitrary`. No connection needed.
+
+**Returns:** `Promise<boolean>`
+
+```javascript
+const valid = await window.aria.verifyArbitrary("cosmoshub-4", "cosmos1...", message, signature);
+```
+
+### sendTx(chainId, tx, mode)
+
+Broadcasts signed transaction bytes through the chain's RPC. `mode` `"sync"` uses `broadcast_tx_sync` and `"async"` uses `broadcast_tx_async`. Any other value, such as `"block"`, uses `broadcast_tx_commit`. No connection needed.
+
+**Returns:** `Promise<Uint8Array>`: the transaction hash's raw bytes, as Keplr returns them.
+
+```javascript
+const hash = await window.aria.sendTx("cosmoshub-4", txBytes, "sync");
+const hex = Array.from(hash, (b) => b.toString(16).padStart(2, "0")).join("").toUpperCase();
+```
+
+## Offline signers (CosmJS)
+
+These return signer objects for CosmJS. Each sign call goes through the signing methods above.
+
+| Method | Returns | Signer has |
+| --- | --- | --- |
+| `getOfflineSigner(chainId)` | the signer | `getAccounts()`, `signAmino()`, `signDirect()` |
+| `getOfflineSignerOnlyAmino(chainId)` | the signer | `getAccounts()`, `signAmino()` |
+| `getOfflineSignerAuto(chainId)` | a promise of the signer | Amino only when the active wallet is a Ledger, otherwise both |
+
+`getAccounts()` resolves to `[{ address, algo, pubkey }]`. It calls `getKey()`, so it asks the user to connect if your site isn't approved yet.
+
+```javascript
+import { SigningStargateClient } from "@cosmjs/stargate";
+
+const signer = window.aria.getOfflineSigner("cosmoshub-4");
+const client = await SigningStargateClient.connectWithSigner("https://rpc.cosmos.network", signer);
+```
+
+See [Using CosmJS](/aria/developers/cosmjs).
+
+## Chains and tokens
+
+### addChain(chainInfo)
+
+Adds a Cosmos chain that isn't in Aria's registry, for your site only. Call `enable()` first. See [Adding chains](/aria/developers/adding-chains).
+
+**Returns:** `Promise<void>`
+
+`suggestChain()` and `experimentalSuggestChain()` are deprecated names for the same method, kept for Keplr compatibility.
+
+### suggestToken(chainId, contractAddress, viewingKey?)
+
+Records a token contract for a chain. `suggestCW20Token(chainId, contractAddress)` is the same without a viewing key.
+
+**Returns:** `Promise<void>`
+
+<Note>
+  Aria saves the suggestion without showing the user a screen, but the wallet doesn't display suggested tokens yet, so the token won't appear in the user's token list.
+</Note>
+
+## Events
+
+### on(type, listener) / off(type, listener)
+
+Adds or removes a listener for account changes. `type` is `"keplr_keystorechange"`, `"aria_keystorechange"` or `"aria_keystore_change"`; other names are ignored. See [Account change events](/aria/developers/integration#account-change-events).
+
+## Opening the wallet
+
+### connect(uri)
+
+Opens Aria's WalletConnect pairing screen with a `wc:` URI filled in. Resolves at once, not when the user approves. See [WalletConnect](/aria/developers/walletconnect).
+
+**Returns:** `Promise<void>`
+
+### openExtension(pathname?)
+
+Opens the Aria window.
+
+**Returns:** `Promise<void>`
+
+## Type definitions
+
+The types as the wallet uses them. `StdSignDoc`, `StdSignature` and `AminoSignResponse` are `@cosmjs/amino`'s, and `DirectSignResponse` is `@cosmjs/proto-signing`'s.
+
+```typescript
+import type { AminoSignResponse, StdSignature, StdSignDoc } from "@cosmjs/amino";
+import type { DirectSignResponse } from "@cosmjs/proto-signing";
+
+interface AriaKey {
+  name: string;
+  algo: string;
+  pubKey: Uint8Array;
+  address: Uint8Array;
+  bech32Address: string;
+  isNanoLedger: boolean;
+}
+
+interface DirectSignDocInput {
+  bodyBytes: Uint8Array;
+  authInfoBytes: Uint8Array;
+  chainId: string;
+  accountNumber: { toString(): string }; // bigint, number or Long
+}
+
+interface AriaOfflineAminoSigner {
+  getAccounts(): Promise<{ address: string; algo: string; pubkey: Uint8Array }[]>;
+  signAmino(signerAddress: string, signDoc: StdSignDoc): Promise<AminoSignResponse>;
+}
+
+interface AriaOfflineSigner extends AriaOfflineAminoSigner {
+  signDirect(signerAddress: string, signDoc: DirectSignDocInput): Promise<DirectSignResponse>;
+}
+
+interface SuggestChainInfo {
+  chainId: string;
+  chainName: string;
+  rpc: string;
+  rest: string;
+  bip44: { coinType: number };
+  bech32Config: {
+    bech32PrefixAccAddr: string;
+    bech32PrefixAccPub: string;
+    bech32PrefixValAddr: string;
+    bech32PrefixValPub: string;
+    bech32PrefixConsAddr: string;
+    bech32PrefixConsPub: string;
+  };
+  currencies: { coinDenom: string; coinMinimalDenom: string; coinDecimals: number; coinGeckoId?: string }[];
+  feeCurrencies: {
+    coinDenom: string;
+    coinMinimalDenom: string;
+    coinDecimals: number;
+    gasPriceStep?: { low: number; average: number; high: number };
+  }[];
+  stakeCurrency?: { coinDenom: string; coinMinimalDenom: string; coinDecimals: number };
+  features?: string[];
+}
+
+interface InjectedAria {
+  version: string;
+  mode: "extension";
+
+  enable(chainIds: string | string[]): Promise<void>;
+  getKey(chainId: string): Promise<AriaKey>;
+  disconnect(): Promise<void>;
+  disable(chainIds?: string | string[]): Promise<void>;
+  ping(): Promise<void>;
+
+  signAmino(chainId: string, signer: string, signDoc: StdSignDoc): Promise<AminoSignResponse>;
+  signDirect(chainId: string, signer: string, signDoc: DirectSignDocInput): Promise<DirectSignResponse>;
+  signArbitrary(chainId: string, signer: string, data: string | Uint8Array): Promise<StdSignature>;
+  verifyArbitrary(chainId: string, signer: string, data: string | Uint8Array, signature: StdSignature): Promise<boolean>;
+  sendTx(chainId: string, tx: Uint8Array, mode: string): Promise<Uint8Array>;
+
+  getOfflineSigner(chainId: string): AriaOfflineSigner;
+  getOfflineSignerOnlyAmino(chainId: string): AriaOfflineAminoSigner;
+  getOfflineSignerAuto(chainId: string): Promise<AriaOfflineSigner | AriaOfflineAminoSigner>;
+
+  addChain(chainInfo: SuggestChainInfo): Promise<void>;
+  /** @deprecated Use addChain */
+  suggestChain(chainInfo: SuggestChainInfo): Promise<void>;
+  /** @deprecated Use addChain */
+  experimentalSuggestChain(chainInfo: SuggestChainInfo): Promise<void>;
+  suggestToken(chainId: string, contractAddress: string, viewingKey?: string): Promise<void>;
+  suggestCW20Token(chainId: string, contractAddress: string): Promise<void>;
+
+  on(type: string, listener: EventListenerOrEventListenerObject): void;
+  off(type: string, listener: EventListenerOrEventListenerObject): void;
+
+  connect(uri: string): Promise<void>;
+  openExtension(pathname?: string): Promise<void>;
+}
+```

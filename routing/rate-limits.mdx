@@ -1,0 +1,42 @@
+---
+title: "Rate limits"
+description: "The limits the API enforces today, all counted per IP address."
+---
+
+There are no per-client limits yet, because there are no API keys yet. Every limit today is counted per IP address.
+
+| Limit | Applies to |
+| --- | --- |
+| 100 requests per 15 minutes | Every request, all endpoints together. Health checks count too. |
+| 20 requests per minute | `POST /routes/find` and `POST /routes/resume` together, on top of the limit above. |
+| 5 open streams | `GET /transaction/status-stream/{routeId}`, at the same time. |
+
+## Headers
+
+Responses carry the limit that applies to them:
+
+| Header | Meaning |
+| --- | --- |
+| `X-RateLimit-Limit` | Requests allowed in the window. |
+| `X-RateLimit-Remaining` | Requests left in the window. |
+| `X-RateLimit-Reset` | When the window resets, in Unix seconds. |
+
+On `/routes/find` and `/routes/resume`, the headers show whichever of the two limits has fewer requests left.
+
+## When you hit a limit
+
+The API answers 429 with a `Retry-After` header and this body:
+
+```json
+{
+  "error": "Too Many Requests",
+  "message": "Too many requests, please try again later",
+  "retryAfter": 42
+}
+```
+
+Wait `retryAfter` seconds before trying again. Too many open streams gets a 429 with only `error`, "Too many concurrent SSE connections". Close a stream or poll the progress endpoint instead.
+
+<Note>
+  The counts are kept by each server instance, so under load you may get somewhat more than these numbers before a 429. Plan for the numbers above.
+</Note>

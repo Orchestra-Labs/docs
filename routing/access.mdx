@@ -1,0 +1,144 @@
+---
+title: "Access and headers"
+description: "What a request needs, and the signed proof some calls ask for."
+---
+
+## Getting access
+
+Email [dblackstone@orchestralabs.org](mailto:dblackstone@orchestralabs.org?subject=Routing%20API%20access) with the subject **Routing API access** and a line on what you are building.
+
+## API keys
+
+There are no API keys yet, and no request needs one. When keys arrive, this page will say how to send yours.
+
+## What every request needs
+
+POST requests send JSON with `Content-Type: application/json`. A request body can be up to 50 KB.
+
+Nothing else is required on most calls. Calls that act on a user's route need a signed proof, described below. Requests are counted per IP address, as described in [Rate limits](/routing/rate-limits).
+
+## Fee level
+
+`/routes/find`, `/transaction/build`, `/transaction/prepare`, `/transaction/continuation` and `/transaction/fee-retry` take an optional `feeLevel` in the body: `low`, `average` or `high`. It sets how the gas of the transactions routing builds is priced. It defaults to `average`. Any other value gets 400 with `INVALID_FEE_LEVEL`.
+
+Send the same level on the find, build and prepare calls of one route, so the gas set aside at quote time matches what is signed.
+
+## Aria's headers
+
+Requests from Aria Wallet carry `X-Aria-Version` and `X-Aria-Platform`. Leave them out. Requests without them are accepted.
+
+If they are sent, a version below Aria's current minimum is refused with 426 and this body:
+
+```json
+{ "code": "UPDATE_REQUIRED", "minimum": "<lowest supported version>", "storeUrl": "<store link, or null>" }
+```
+
+Some routes are only offered to Aria versions that can sign them:
+
+- receive-mode routes that deliver an exact amount (see [Send and receive](/routing/concepts/exact-amounts)),
+- EVM swaps through LI.FI and 0x,
+- some Solana swaps (see [Signing](/routing/concepts/signing#solana)).
+
+Other callers get the remaining routes.
+
+## Optional headers
+
+| Header | Use |
+| --- | --- |
+| `Idempotency-Key` | On `/transaction/submit` and `/transaction/submit-signatures`. A repeat with the same key returns the first 200 response for 60 minutes instead of broadcasting again. Use a fresh unique value, such as a UUID, for each submit. |
+| `X-Request-Id` | Echoed back on the response. If you leave it out, routing makes one. |
+| `X-Identity-Auth` | A signed proof of the user's address, for calls without a body. See below. |
+
+## Signed proofs
+
+Some calls act on a route that belongs to an address, so they ask for proof that the caller controls it. Send the proof as `identityAuth` in the JSON body, or in `X-Identity-Auth` as base64 of the proof's JSON. The body wins when both are sent.
+
+| Call | Proof |
+| --- | --- |
+| `GET /transaction/recovery/{routeId}` | Required. Reusable until it expires. |
+| `GET /transaction/stranded` | Required. Reusable until it expires. |
+| `POST /routes/resume` | Required. Reusable until it expires. |
+| `POST /transaction/retry/{routeId}` | Required. Works once. |
+| `POST /transaction/continuation/ack` | Required. Works once. |
+| `POST /transaction/fee-retry/ack` | Required. Works once. |
+| `POST /routes/find`, `POST /transaction/build` | Optional, in the body. Only used to waive the routing fee for a fee-free routing subscriber. Without a valid proof, the fee is charged. |
+
+Where a proof is required, a missing or invalid one gets 401 with `success` false and an `error` saying why.
+
+A proof is a short text message signed by the user's wallet, sent as:
+
+```json
+{
+  "message": "the exact text that was signed",
+  "family": "evm",
+  "address": "0x1111111111111111111111111111111111111111",
+  "signature": "0x...",
+  "publicKey": "only for Cosmos"
+}
+```
+
+The message has this exact layout, with line feeds and no trailing newline:
+
+```text
+bridge.orchestralabs.org asks you to sign with your Ethereum account:
+0x1111111111111111111111111111111111111111
+
+Prove you hold this address for a route.
+
+URI: https://bridge.orchestralabs.org
+Purpose: routing-user
+Chain Family: evm
+Nonce: 3f9a1c7e5b2d4f60a8c1e3b5d7f9a2c4
+Issued At: 2026-12-11T12:00:00.000Z
+Expiration Time: 2026-12-11T12:05:00.000Z
+```
+
+The rules:
+
+- The first line names `bridge.orchestralabs.org` and the account type: Ethereum, Cosmos, Solana or Bitcoin.
+- The second line is the address. The proof's `address` and `family` must equal the message's address and `Chain Family`.
+- The signed address must be the call's `userAddress`. EVM, Cosmos and segwit Bitcoin addresses are compared without case; Solana and legacy Bitcoin addresses exactly. A Cosmos proof covers only the address it names, so a `cosmos1...` proof does not cover an `osmo1...` address.
+- The statement and URI are one non-empty line each, of your choosing.
+- `Purpose` is `routing-user` and `Chain Family` is `evm`, `cosmos`, `solana` or `bitcoin`. There is no `User ID` line.
+- The nonce is 16 to 64 letters or digits.
+- Times are UTC with milliseconds. `Issued At` is within the last 5 minutes, or at most 30 seconds ahead of the server's clock. `Expiration Time` is later than now and at most 5 minutes after `Issued At`.
+
+How each family signs:
+
+| Family | Signature |
+| --- | --- |
+| `evm` | `personal_sign` (EIP-191), 0x hex. |
+| `cosmos` | ADR-36 arbitrary-message signing (Keplr `signArbitrary`), base64. Send the 33-byte compressed public key as base64 in `publicKey`. |
+| `solana` | Ed25519 over the message bytes as they are, base64. |
+| `bitcoin` | Mainnet only. P2WPKH and P2TR: BIP-322 simple, base64, with or without the `smp` prefix. P2WPKH also takes a BIP-137 signature. P2PKH: a legacy signed message. P2SH-P2WPKH: BIP-137. P2WSH addresses and BIP-322 full or proof-of-funds signatures are refused. |
+
+An EVM proof with ethers v6:
+
+```javascript
+function proofMessage(address, nonce, issued) {
+  const expires = new Date(issued.getTime() + 5 * 60 * 1000);
+  return [
+    "bridge.orchestralabs.org asks you to sign with your Ethereum account:",
+    address,
+    "",
+    "Prove you hold this address for a route.",
+    "",
+    "URI: https://bridge.orchestralabs.org",
+    "Purpose: routing-user",
+    "Chain Family: evm",
+    `Nonce: ${nonce}`,
+    `Issued At: ${issued.toISOString()}`,
+    `Expiration Time: ${expires.toISOString()}`,
+  ].join("\n");
+}
+
+async function identityAuth(wallet) {
+  const address = await wallet.getAddress();
+  const message = proofMessage(address, crypto.randomUUID().replaceAll("-", ""), new Date());
+  const signature = await wallet.signMessage(message);
+  return { message, family: "evm", address, signature };
+}
+
+// For a GET, as a header
+const header = btoa(JSON.stringify(await identityAuth(wallet)));
+```

@@ -1,0 +1,294 @@
+---
+title: "Using CosmJS"
+description: "Send transactions, query chains and call contracts with CosmJS and Aria's offline signer."
+---
+
+## Overview
+
+CosmJS is a JavaScript and TypeScript library for Cosmos SDK chains. Aria works with CosmJS through its offline signer.
+
+This guide covers sending transactions, querying chain data and calling smart contracts with CosmJS and Aria.
+
+## Installation
+
+Install the CosmJS packages your project needs:
+
+<CodeGroup>
+
+```bash npm
+npm install @cosmjs/stargate @cosmjs/proto-signing
+```
+
+```bash yarn
+yarn add @cosmjs/stargate @cosmjs/proto-signing
+```
+
+```bash pnpm
+pnpm add @cosmjs/stargate @cosmjs/proto-signing
+```
+
+</CodeGroup>
+
+| Package | Purpose |
+| --- | --- |
+| `@cosmjs/stargate` | Main client for Cosmos SDK chains |
+| `@cosmjs/proto-signing` | Protobuf signing utilities |
+| `@cosmjs/cosmwasm-stargate` | CosmWasm smart contract support |
+| `@cosmjs/amino` | Amino encoding (legacy) |
+
+## Setup with Aria
+
+Connect CosmJS to Aria with the offline signer. CosmJS asks the wallet for signatures and never sees the private keys.
+
+```javascript
+import { SigningStargateClient } from "@cosmjs/stargate";
+
+async function connectWithCosmJS() {
+  // 1. Check if Aria is installed
+  if (!window.aria) {
+    throw new Error("Please install Aria Wallet");
+  }
+
+  // 2. Enable the chain
+  const chainId = "cosmoshub-4";
+  await window.aria.enable(chainId);
+
+  // 3. Get the offline signer from Aria
+  const offlineSigner = window.aria.getOfflineSigner(chainId);
+
+  // 4. Get the user's account
+  const accounts = await offlineSigner.getAccounts();
+  const userAddress = accounts[0].address;
+
+  // 5. Connect to the chain with CosmJS
+  const rpcEndpoint = "https://rpc.cosmos.network";
+  const client = await SigningStargateClient.connectWithSigner(
+    rpcEndpoint,
+    offlineSigner
+  );
+
+  return { client, userAddress };
+}
+```
+
+### Signer types
+
+Aria has three signer methods, as Keplr does.
+
+```javascript
+// 1. Amino and Direct signing
+const signer = window.aria.getOfflineSigner(chainId);
+
+// 2. Amino only: no signDirect, so CosmJS signs with Amino
+const aminoSigner = window.aria.getOfflineSignerOnlyAmino(chainId);
+
+// 3. A promise: Amino only when the active wallet is a Ledger, otherwise Amino and Direct
+const autoSigner = await window.aria.getOfflineSignerAuto(chainId);
+```
+
+Use `getOfflineSignerAuto()` if your users may sign with a Ledger.
+
+## Signing client
+
+`SigningStargateClient` is the main way to send transactions. It connects to an RPC endpoint and uses Aria's offline signer to sign.
+
+<Note>
+  The RPC endpoint must belong to the chain you enabled in Aria. Aria refuses to sign a transaction whose sign doc names a different chain.
+</Note>
+
+## Sending transactions
+
+Use the signing client to send different kinds of transactions.
+
+### Send tokens
+
+```javascript
+import { SigningStargateClient, coins } from "@cosmjs/stargate";
+
+async function sendTokens() {
+  const chainId = "cosmoshub-4";
+  await window.aria.enable(chainId);
+
+  const offlineSigner = window.aria.getOfflineSigner(chainId);
+  const [account] = await offlineSigner.getAccounts();
+
+  const client = await SigningStargateClient.connectWithSigner(
+    "https://rpc.cosmos.network",
+    offlineSigner
+  );
+
+  // Send 1 ATOM to recipient
+  const recipient = "cosmos1recipient...";
+  const amount = coins(1000000, "uatom"); // 1 ATOM = 1,000,000 uatom
+
+  const result = await client.sendTokens(
+    account.address,
+    recipient,
+    amount,
+    {
+      amount: coins(5000, "uatom"),
+      gas: "200000",
+    },
+    "Sent via Aria Wallet" // memo
+  );
+
+  console.log("Transaction hash:", result.transactionHash);
+  return result;
+}
+```
+
+### Delegate to a validator
+
+```javascript
+import { SigningStargateClient, coins } from "@cosmjs/stargate";
+
+async function delegateTokens() {
+  const chainId = "cosmoshub-4";
+  await window.aria.enable(chainId);
+
+  const offlineSigner = window.aria.getOfflineSigner(chainId);
+  const [account] = await offlineSigner.getAccounts();
+
+  const client = await SigningStargateClient.connectWithSigner(
+    "https://rpc.cosmos.network",
+    offlineSigner
+  );
+
+  const validatorAddress = "cosmosvaloper1...";
+  const amount = coins(1000000, "uatom");
+
+  const result = await client.delegateTokens(
+    account.address,
+    validatorAddress,
+    amount[0],
+    {
+      amount: coins(5000, "uatom"),
+      gas: "250000",
+    }
+  );
+
+  console.log("Delegation tx:", result.transactionHash);
+  return result;
+}
+```
+
+### IBC transfer
+
+```javascript
+import { SigningStargateClient, coins } from "@cosmjs/stargate";
+
+async function ibcTransfer() {
+  const chainId = "cosmoshub-4";
+  await window.aria.enable(chainId);
+
+  const offlineSigner = window.aria.getOfflineSigner(chainId);
+  const [account] = await offlineSigner.getAccounts();
+
+  const client = await SigningStargateClient.connectWithSigner(
+    "https://rpc.cosmos.network",
+    offlineSigner
+  );
+
+  // IBC transfer from Cosmos Hub to Osmosis
+  const result = await client.sendIbcTokens(
+    account.address,            // sender
+    "osmo1recipient...",        // receiver on destination chain
+    coins(1000000, "uatom")[0], // amount
+    "transfer",                 // source port
+    "channel-141",              // source channel (Cosmos Hub -> Osmosis)
+    undefined,                  // timeout height (use timestamp instead)
+    Math.floor(Date.now() / 1000) + 600, // timeout timestamp (10 minutes)
+    {
+      amount: coins(5000, "uatom"),
+      gas: "250000",
+    }
+  );
+
+  console.log("IBC transfer tx:", result.transactionHash);
+  return result;
+}
+```
+
+## Querying data
+
+For read-only queries, use `StargateClient` without a signer. Use it for balances, transaction history and other chain data.
+
+```javascript
+import { StargateClient } from "@cosmjs/stargate";
+
+async function queryChain() {
+  // For queries, you don't need a signer
+  const client = await StargateClient.connect("https://rpc.cosmos.network");
+
+  // Get account balance
+  const address = "cosmos1...";
+  const balance = await client.getBalance(address, "uatom");
+  console.log("Balance:", balance.amount, balance.denom);
+
+  // Get all balances
+  const allBalances = await client.getAllBalances(address);
+  console.log("All balances:", allBalances);
+
+  // Get account info
+  const account = await client.getAccount(address);
+  console.log("Account number:", account?.accountNumber);
+  console.log("Sequence:", account?.sequence);
+
+  // Get chain height
+  const height = await client.getHeight();
+  console.log("Current block height:", height);
+
+  // Get transaction by hash
+  const tx = await client.getTx("TRANSACTION_HASH");
+  console.log("Transaction:", tx);
+
+  return { balance, allBalances, account, height };
+}
+```
+
+## Smart contracts
+
+For CosmWasm contracts, use `SigningCosmWasmClient` from `@cosmjs/cosmwasm-stargate`. It has the CosmWasm message types registered already, and it takes Aria's offline signer the same way.
+
+```javascript
+import { SigningCosmWasmClient } from "@cosmjs/cosmwasm-stargate";
+import { coins } from "@cosmjs/stargate";
+
+async function executeContract() {
+  const chainId = "juno-1"; // Example CosmWasm chain
+  await window.aria.enable(chainId);
+
+  const offlineSigner = window.aria.getOfflineSigner(chainId);
+  const [account] = await offlineSigner.getAccounts();
+
+  const client = await SigningCosmWasmClient.connectWithSigner(
+    "https://rpc.juno.network",
+    offlineSigner
+  );
+
+  // Execute a smart contract
+  const contractAddress = "juno1contract...";
+  const executeMsg = {
+    transfer: {
+      recipient: "juno1recipient...",
+      amount: "1000000",
+    },
+  };
+
+  const result = await client.execute(
+    account.address,
+    contractAddress,
+    executeMsg,
+    {
+      amount: coins(5000, "ujuno"),
+      gas: "300000",
+    }
+  );
+
+  return result;
+}
+```
+
+<Tip>
+  For other custom message types, pass a `registry` with your types to `SigningStargateClient.connectWithSigner()`.
+</Tip>
