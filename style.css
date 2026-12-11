@@ -6,8 +6,3 @@ a[href*="utm_campaign=poweredBy"] { display: none !important; }
   content: "\00A9  2026 Orchestra Labs, LLC. All rights reserved";
   display: block; text-align: center; font-size: 0.875rem; color: rgb(255 255 255 / 0.5);
 }
-
-/* Search sits at the right end of the tab row (wide screens) */
-@media (min-width: 1024px) {
-  #search-bar-entry { position: fixed !important; top: 74px; right: 4rem; width: 18rem !important; z-index: 30; }
-}
