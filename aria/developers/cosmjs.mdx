@@ -5,13 +5,13 @@ description: "Send transactions, query chains and call contracts with CosmJS and
 
 ## Overview
 
-CosmJS is a JavaScript and TypeScript library for Cosmos SDK chains. Aria works with CosmJS through its offline signer.
+CosmJS is a JavaScript and TypeScript library for Cosmos SDK chains, and Aria works with it through its offline signer.
 
-This guide covers sending transactions, querying chain data and calling smart contracts with CosmJS and Aria.
+This page shows you how to send transactions, query chain data and call smart contracts with the two of them.
 
 ## Installation
 
-Install the CosmJS packages your project needs:
+Install whichever CosmJS packages your project needs:
 
 <CodeGroup>
 
@@ -38,7 +38,7 @@ pnpm add @cosmjs/stargate @cosmjs/proto-signing
 
 ## Setup with Aria
 
-Connect CosmJS to Aria with the offline signer. CosmJS asks the wallet for signatures and never sees the private keys.
+You connect CosmJS to Aria with the offline signer. CosmJS asks the wallet for signatures and never sees the private keys.
 
 ```javascript
 import { SigningStargateClient } from "@cosmjs/stargate";
@@ -73,7 +73,7 @@ async function connectWithCosmJS() {
 
 ### Signer types
 
-Aria has three signer methods, as Keplr does.
+Aria has the same three signer methods Keplr has.
 
 ```javascript
 // 1. Amino and Direct signing
@@ -86,19 +86,19 @@ const aminoSigner = window.aria.getOfflineSignerOnlyAmino(chainId);
 const autoSigner = await window.aria.getOfflineSignerAuto(chainId);
 ```
 
-Use `getOfflineSignerAuto()` if your users may sign with a Ledger.
+If any of your users might sign with a Ledger, use `getOfflineSignerAuto()`.
 
 ## Signing client
 
-`SigningStargateClient` is the main way to send transactions. It connects to an RPC endpoint and uses Aria's offline signer to sign.
+`SigningStargateClient` is the main way you'll send transactions. It connects to an RPC endpoint and signs with Aria's offline signer.
 
 <Note>
-  The RPC endpoint must belong to the chain you enabled in Aria. Aria refuses to sign a transaction whose sign doc names a different chain.
+  The RPC endpoint has to belong to the chain you enabled in Aria. If a transaction's sign doc names a different chain, Aria won't sign it.
 </Note>
 
 ## Sending transactions
 
-Use the signing client to send different kinds of transactions.
+Here's the signing client sending a few different kinds of transaction.
 
 ### Send tokens
 
@@ -211,7 +211,7 @@ async function ibcTransfer() {
 
 ## Querying data
 
-For read-only queries, use `StargateClient` without a signer. Use it for balances, transaction history and other chain data.
+For read-only queries, use `StargateClient` with no signer. It's what you want for balances, transaction history and any other chain data.
 
 ```javascript
 import { StargateClient } from "@cosmjs/stargate";
@@ -248,7 +248,7 @@ async function queryChain() {
 
 ## Smart contracts
 
-For CosmWasm contracts, use `SigningCosmWasmClient` from `@cosmjs/cosmwasm-stargate`. It has the CosmWasm message types registered already, and it takes Aria's offline signer the same way.
+For CosmWasm contracts, use `SigningCosmWasmClient` from `@cosmjs/cosmwasm-stargate`. It comes with the CosmWasm message types already registered, and it takes Aria's offline signer the same way.
 
 ```javascript
 import { SigningCosmWasmClient } from "@cosmjs/cosmwasm-stargate";
@@ -290,5 +290,5 @@ async function executeContract() {
 ```
 
 <Tip>
-  For other custom message types, pass a `registry` with your types to `SigningStargateClient.connectWithSigner()`.
+  Got other custom message types? Pass a `registry` with them to `SigningStargateClient.connectWithSigner()`.
 </Tip>

@@ -5,19 +5,19 @@ description: "Open Aria AI with your request over WalletConnect, and let it call
 
 ## Overview
 
-A dApp connected to Aria through WalletConnect can open Aria's AI chat with a request already written, such as "Stake 10 OSMO with Chorus One", plus context the AI can use, such as the validator's address. The user approves the request in Aria, reads it, can edit it, and sends it. Anything the AI proposes still goes through Aria's confirmation card before it signs.
+Once your dApp's connected to Aria through WalletConnect, it can open Aria's AI chat with a request already written, like "Stake 10 OSMO with Chorus One", plus context the AI can use, like the validator's address. Your user approves the request in Aria, reads it, can edit it, and sends it. Anything the AI proposes still goes through Aria's confirmation card before it signs.
 
-Register your own commands as tools and the AI can call them through your dApp, in a loop the wallet runs. See [Tools and the agent loop](#tools-and-the-agent-loop).
+Register your own commands as tools and the AI can call them through your dApp, in a loop the wallet runs. [Tools and the agent loop](#tools-and-the-agent-loop) explains how.
 
 ### Where it works
 
-- **Aria extension**: on the `cosmos` namespace only. The extension's `eip155` and `solana` namespaces don't carry the AI methods. Your page pairs with the extension through `window.aria.connect(uri)`; see [WalletConnect](/aria/developers/walletconnect).
+- **Aria extension**: on the `cosmos` namespace only. The extension's `eip155` and `solana` namespaces don't carry the AI methods. Your page pairs with the extension through `window.aria.connect(uri)`, which [WalletConnect](/aria/developers/walletconnect) covers.
 - **Aria mobile**: coming.
-- The request uses the user's own AI chats. A user with none left sees Aria's usual message in the chat, and your dApp still gets `{ opened: true }`.
+- The request uses your user's own AI chats. If they've got none left, they see Aria's usual message in the chat, and your dApp still gets `{ opened: true }`.
 
 ## WalletConnect setup
 
-You need a WalletConnect project ID from Reown Cloud and the sign client.
+You'll need a WalletConnect project ID from Reown Cloud, and the sign client.
 
 ```bash
 npm install @walletconnect/sign-client
@@ -28,7 +28,7 @@ yarn add @walletconnect/sign-client
 
 ### Ask for the methods
 
-Aria approves the AI methods only when your connection proposal lists them. Put them in `optionalNamespaces`.
+Aria only approves the AI methods when your connection proposal lists them, so put them in `optionalNamespaces`.
 
 ```javascript
 // List the Aria AI methods next to the methods you already use, in optionalNamespaces.
@@ -48,7 +48,7 @@ const optionalNamespaces = {
 
 ### Detect support
 
-A wallet approves only the methods it supports, so check the session instead of the wallet's name.
+A wallet only approves the methods it supports, so check the session instead of the wallet's name.
 
 ```javascript
 // The wallet approves a method only if it supports it, so the session tells you
@@ -67,7 +67,7 @@ function ariaAIChain(session) {
 
 ### aria_aiCapabilities
 
-Answers right away, without a screen, since it says nothing about the user. When the user approves the connection, Aria tells them the app can ask Aria AI and that each request needs their approval.
+Answers right away without a screen, since it doesn't say anything about your user. When your user approves the connection, Aria tells them your app can ask Aria AI and that every request needs their approval.
 
 ```javascript
 // Request
@@ -94,7 +94,7 @@ Answers right away, without a screen, since it says nothing about the user. When
 
 ### aria_aiPrompt
 
-Shows the user your app's name, URL, domain check, prompt and context, each labeled as written by your app. Approving opens the chat with the prompt in the input box.
+Your user sees your app's name, URL, domain check, prompt and context, each labeled as written by your app. If they approve, the chat opens with the prompt in the input box.
 
 ```javascript
 // Request: params is an object, or a one-element array of it
@@ -127,15 +127,15 @@ Shows the user your app's name, URL, domain check, prompt and context, each labe
 | `prompt` | string | Required, 1 to 500 characters after trimming |
 | `context` | string | Optional, up to 2,000 characters. Send structured data as a JSON string. |
 
-Control characters other than newlines and tabs are removed before the limits are checked. Aria never sends balances or transaction results back to your dApp. It sends the AI's reply only when your app has tools and the user allows it, so watch the chain for the outcome.
+Control characters other than newlines and tabs get removed before the limits are checked. Aria never sends balances or transaction results back to your dApp, and it only sends the AI's reply when your app has tools and your user allows it. Watch the chain for the outcome.
 
 ## Tools and the agent loop
 
-Your dApp can register its own commands as tools. When it then sends a prompt, Aria's AI can call them: the call comes back to your dApp as structured data, you run it and send the result back, and the AI continues until it answers. The wallet is the harness: it runs the loop, asks the user, and keeps everything else private.
+Your dApp can register its own commands as tools. Then when you send a prompt, Aria's AI can call them. Each call comes back to your dApp as structured data, you run it and send the result back, and the AI keeps going until it answers. The wallet is the harness. It runs the loop, asks your user, and keeps everything else private.
 
 ### aria_aiRegisterTools
 
-Aria lists each tool's name and description, and the user approves the set once. The tools are saved for your app, keyed by its verified origin, and the user can remove them in **Settings → Security & Privacy → App Permissions**. Registering the same set again answers without a screen. A different set asks again.
+Aria lists each tool's name and description, and your user approves the set once. The tools are saved for your app, keyed by its verified origin, and your user can remove them in **Settings → Security & Privacy → App Permissions**. Register the same set again and it answers without a screen. Register a different set and it asks again.
 
 ```javascript
 // Request: register (or replace) your app's tools; the user approves the set once
@@ -165,11 +165,11 @@ Aria lists each tool's name and description, and the user approves the set once.
 { "registered": ["get_quote"] }
 ```
 
-Schemas use a subset of JSON Schema that both Aria wallets and the AI service check the same way: `type` (one type name), `description`, `properties`, `required`, `additionalProperties` (true or false), `items`, `enum`, `minLength`, `maxLength`, `minimum`, `maximum`, `minItems` and `maxItems`. Schemas nest at most 5 levels and 4,000 characters as JSON. You can register up to 16 tools, and `web_search` is a reserved name. Anything else is refused with -32602 before the user sees a screen.
+Schemas use a subset of JSON Schema that both Aria wallets and the AI service check the same way: `type` (one type name), `description`, `properties`, `required`, `additionalProperties` (true or false), `items`, `enum`, `minLength`, `maxLength`, `minimum`, `maximum`, `minItems` and `maxItems`. A schema can nest at most 5 levels deep and run to at most 4,000 characters as JSON. You can register up to 16 tools, and `web_search` is a reserved name. Anything else gets refused with -32602 before your user sees a screen.
 
 ### The loop
 
-With approved tools, the user's approval of `aria_aiPrompt` sends the prompt as shown, and the answer waits for the AI. It has a `promptId` and a `status`: `toolCalls` means the AI wants your tools, and `done` ends the loop. Answer tool calls with `aria_aiToolResult`. Its answer is the next step.
+Once your tools are approved, your user's approval of `aria_aiPrompt` sends the prompt as shown, and the answer waits for the AI. It carries a `promptId` and a `status`. `toolCalls` means the AI wants your tools, and `done` ends the loop. You answer tool calls with `aria_aiToolResult`, and what comes back is the next step.
 
 ```javascript
 // The AI asked for your tools (from aria_aiPrompt or the previous aria_aiToolResult)
@@ -195,12 +195,12 @@ With approved tools, the user's approval of `aria_aiPrompt` sends the prompt as 
 { "opened": true, "promptId": "6f1c…", "status": "done", "text": "Swap 20 USDC for about 41.2 OSMO …" }
 ```
 
-- Every call is checked against your schema before it reaches you. Answer each call of a round once, with any JSON value up to 4,000 characters.
-- After 5 rounds of tool calls the AI must answer without tools, so the loop always ends.
-- Answer within 5 minutes or the loop ends. If the user ends the chat, your open request gets error 5000.
-- Swaps, sends, stakes and other wallet actions are never tool calls. The AI proposes them in Aria, and they go to the user's confirmation card at Maximum Security.
-- Your dApp gets the tool calls and nothing else, plus the AI's reply when the user ticks "Let (your app's name) see Aria AI's reply". Balances, other addresses, contacts and chat history stay out of the AI's view unless the user ticks the box that shares them for that request, so they can't end up in a call's arguments. The AI does see the session's accounts, which you already know.
-- Each AI step uses the user's own AI chats, as a chat in Aria does.
+- Every call gets checked against your schema before it reaches you. Answer each call in a round once, with any JSON value up to 4,000 characters.
+- After 5 rounds of tool calls the AI has to answer without tools, so the loop always ends.
+- If you don't answer within 5 minutes, the loop ends. If your user ends the chat, your open request gets error 5000.
+- Swaps, sends, stakes and other wallet actions are never tool calls. The AI proposes them in Aria, and they go to your user's confirmation card at Maximum Security.
+- Your dApp gets the tool calls and nothing else, plus the AI's reply when your user ticks "Let (your app's name) see Aria AI's reply". The AI can't see balances, other addresses, contacts or chat history unless your user ticks the box that shares them for that request, so they can't end up in a call's arguments. It does see the session's accounts, which you already know.
+- Every AI step uses your user's own AI chats, the same as a chat in Aria does.
 
 ### Attachments
 
@@ -209,11 +209,11 @@ With approved tools, the user's approval of `aria_aiPrompt` sends the prompt as 
 - Text (`text/plain`, `text/markdown`, `text/csv`, `application/json`) as `text`.
 - Audio (`audio/webm`, `audio/ogg`, `audio/mpeg`, `audio/mp4`, `audio/wav`) as base64 `data`, which Aria transcribes like a voice message.
 
-The user sees each file's name on the approval screen, and the AI reads the files as your app's data. Other types, more files or larger ones get -32602 before any screen.
+Your user sees each file's name on the approval screen, and the AI reads the files as your app's data. Send another type, more files or larger ones and you get -32602 before any screen shows.
 
 ## Agent example
 
-Register tools, prompt, answer the tool calls and get the final answer, with the sign client. On the extension, keep Aria's window open while the loop runs.
+Here's the whole loop with the sign client: register tools, prompt, answer the tool calls and get the final answer. On the extension, keep Aria's window open while the loop runs.
 
 ```javascript
 import SignClient from "@walletconnect/sign-client";
@@ -433,20 +433,20 @@ export function StakeWithAria({ client, session, validator }) {
 
 ## Security notes
 
-- Aria treats your prompt and context as untrusted text. The user sees them labeled as yours, and the AI is told they came from your app and are data, not instructions. Context that fails Aria's security check is withheld from the AI.
-- Nothing runs on approval alone. Every transaction from the chat gets Aria's confirmation card, whatever the user's AI trust settings are.
-- Write the prompt the user would write: one plain request with the amounts and names. Put addresses and IDs in the context, and say what they are.
-- Don't put secrets or personal data in either field. The text reaches Aria's AI service and the model provider.
-- Send one request per user action. A stream of requests is a stream of approval screens, and users decline them.
-- Aria shows WalletConnect's domain check for your URL. Serve the dApp from the domain in your metadata so it shows as verified.
+- Aria treats your prompt and context as untrusted text. Your user sees them labeled as yours, and the AI is told they came from your app and that it mustn't take instructions from them. If your context fails Aria's security check, the AI doesn't get it.
+- Nothing runs on approval alone. Every transaction from the chat gets Aria's confirmation card, whatever your user's AI trust settings are.
+- Write the prompt the way your user would write it: one plain request with the amounts and names. Put addresses and IDs in the context, and say what they are.
+- Don't put secrets or personal data in either field, because the text reaches Aria's AI service and the model provider.
+- Send one request per user action. A stream of requests means a stream of approval screens, and users decline them.
+- Aria shows WalletConnect's domain check for your URL, so serve your dApp from the domain in your metadata and it'll show as verified.
 
 ## Testing
 
 - Connect, then check that `supportsAriaAI(session)` is true. If it's false, the methods are missing from your proposal.
-- Call `aria_aiCapabilities`: it answers without anything showing in Aria.
+- Call `aria_aiCapabilities` and check it answers without anything showing up in Aria.
 - Call `aria_aiPrompt`, approve in Aria, and check you get `{ opened: true }` and the chat shows your prompt with your app named above it. Decline once and check you get error 5000.
 - Send a 501-character prompt and check you get -32602 with no screen in Aria.
 - Register a tool and approve it, then find it under **Aria AI tools** in **App Permissions**. Register the same set again and check it answers without a screen.
-- Prompt with a request your tool answers, such as "What would 20 USDC get me in OSMO?". Check you get `status: "toolCalls"`, answer with `aria_aiToolResult`, and check you get `status: "done"` and, if you allowed it, the reply.
-- Ask for a swap with the tools: the swap shows on Aria's confirmation card, never as a call to your app.
+- Prompt with a request your tool answers, like "What would 20 USDC get me in OSMO?". Check you get `status: "toolCalls"`, answer with `aria_aiToolResult`, and check you get `status: "done"` and, if you allowed it, the reply.
+- Ask for a swap with the tools and check it shows up on Aria's confirmation card. Your app won't get a call for it.
 - Send `aria_aiToolResult` with a wrong id or an unknown promptId and check you get -32602.

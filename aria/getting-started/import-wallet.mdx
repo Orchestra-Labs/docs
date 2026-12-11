@@ -5,18 +5,18 @@ description: "Bring an existing wallet into Aria with its recovery phrase."
 
 ## Overview
 
-Import an existing wallet into Aria with its recovery phrase (seed phrase). You get the accounts you had in the wallet the phrase came from, as long as it used the same derivation paths.
+Already have a wallet? Bring it into Aria with its recovery phrase (seed phrase). You'll get the same accounts you had in the wallet the phrase came from, as long as it used the same derivation paths.
 
 <Info>
-  You need the 12- or 24-word recovery phrase from your existing wallet. Have it written down before you start.
+  You'll need the 12- or 24-word recovery phrase from your existing wallet, so have it written down before you start.
 </Info>
 
 ## Supported phrases
 
-Aria uses standard BIP-39 recovery phrases in English, so you can import a phrase from Keplr, Leap, Cosmostation, MetaMask, Phantom, Trust Wallet or any other BIP-39 wallet.
+Aria uses standard BIP-39 recovery phrases in English, so you can bring a phrase over from Keplr, Leap, Cosmostation, MetaMask, Phantom, Trust Wallet or any other BIP-39 wallet.
 
 <Note>
-  Your addresses match the old wallet's only if it used the same derivation paths. Aria uses these:
+  Your addresses only match the old wallet's if it used the same derivation paths. These are Aria's:
 
   | Chain type | Path |
   | --- | --- |
@@ -29,42 +29,42 @@ Aria uses standard BIP-39 recovery phrases in English, so you can import a phras
 
 ## Step 1: Enter passphrase
 
-Choose **Import existing** on the welcome screen. Aria shows a numbered field for each word of your phrase.
+Choose **Import existing** on the welcome screen, and Aria gives you a numbered field for each word of your phrase.
 
 <Steps>
   <Step title="Select the phrase length">
     Choose **12 Words** or **24 Words**.
   </Step>
   <Step title="Enter each word">
-    Type each word in order. Words must be lowercase and spelled correctly.
+    Type the words in order. They have to be lowercase and spelled right.
   </Step>
   <Step title="Check the phrase">
-    Aria checks each word against the BIP-39 word list, and the whole phrase's checksum. **Next** turns on once the phrase is valid.
+    Aria checks every word against the BIP-39 word list, then checks the whole phrase's checksum. **Next** turns on once the phrase is valid.
   </Step>
 </Steps>
 
-If the phrase is already in an account on this device, Aria says so and doesn't import it again. Unlock that account instead, or use **Forgot password**.
+If the phrase is already in an account on this device, Aria tells you and won't import it a second time. Unlock that account instead, or use **Forgot password**.
 
 ### Tips for entering your phrase
 
-- Paste the whole phrase into the first field and Aria fills in every field.
-- Use lowercase for every word.
-- Double-check similar words, such as "there" and "three".
+- Paste the whole phrase into the first field and Aria fills in the rest.
+- Keep every word lowercase.
+- Double-check words that look alike, like "there" and "three".
 - Make sure the words are in the right order.
 
 ## Step 2: Create password
 
-Next, set a password for this device. It protects your wallet in this browser.
+Next, you set a password for this device. It protects your wallet in this browser.
 
-The password must be at least 8 characters. Aria checks only the length, so adding letters, numbers and symbols is up to you, and recommended.
+It needs to be at least 8 characters. That's the only thing Aria checks, so adding letters, numbers and symbols is up to you. We'd recommend it.
 
 <Note>
-  This password is separate from any password you used in your previous wallet.
+  It's separate from any password you used in your previous wallet.
 </Note>
 
 ## Import complete
 
-Once the password is set, Aria shows "Your wallet was imported successfully" and the wallet is ready. Aria derives your addresses from the phrase and loads your balances.
+Once your password's set, Aria shows "Your wallet was imported successfully" and the wallet's ready. Aria derives your addresses from the phrase and loads your balances.
 
 <Tip>
   If a chain you used before doesn't show balances, turn it on in **Settings → Manage Chains**.
@@ -74,15 +74,15 @@ Once the password is set, Aria shows "Your wallet was imported successfully" and
 
 <AccordionGroup>
   <Accordion title="A word is marked invalid">
-    Check the spelling. Recovery phrases use words from the BIP-39 word list. Common mistakes are similar words such as "their" and "there".
+    Check the spelling. Recovery phrases only use words from the BIP-39 word list, and a common mistake is a similar word, like "their" and "there".
   </Accordion>
   <Accordion title="Different addresses than expected">
-    Wallets can use different derivation paths. Aria uses the paths in the table above. If your previous wallet used a different path, the addresses differ.
+    Wallets can use different derivation paths. Aria uses the ones in the table above, so if your previous wallet used a different path, you'll get different addresses.
   </Accordion>
   <Accordion title="Missing balances">
-    Make sure the right chains are turned on in **Settings → Manage Chains**.
+    Check that the right chains are turned on in **Settings → Manage Chains**.
   </Accordion>
   <Accordion title="The phrase doesn't work at all">
-    Make sure you're using the right phrase. Some wallets hold several accounts with different phrases. Use the recovery phrase of the account you want.
+    Make sure it's the right phrase. Some wallets hold several accounts with different phrases, so use the recovery phrase of the account you want.
   </Accordion>
 </AccordionGroup>

@@ -1,62 +1,60 @@
 ---
 title: "Fees"
-description: "One routing fee, taken from the amount sent."
+description: "One fee, and it comes out of what your user sends."
 ---
 
 ## The routing fee
 
-Routing charges 0.25% of the amount sent, capped at $5 a route. The fee comes out of the amount sent, never on top of it.
+We take 0.25% of what your user sends, up to $5 a route. It comes out of what they send, so exactly the amount they entered leaves their wallet.
 
-The cap is converted into the token sent at its current price. When no price is available, the fee is 0.25% with no cap.
+The $5 cap is converted into whatever token they're sending, at the current price. If we can't price it, it's 0.25% with no cap.
 
-The fee is paid on the source chain, in the token sent. On a Cosmos chain that doesn't accept that token for fees, it is paid in the chain's own fee token instead.
+It's paid on the source chain, in the token they send. If that's a Cosmos chain that won't take the token for fees, they pay in the chain's own fee token instead.
 
 ## Routes with no fee
 
-A route with a single step and no swap or bridge carries no fee: one transfer of a token on its own chain, or one IBC transfer.
+A single transfer (one token on its own chain, or one IBC hop) is free. Anything with a swap, a bridge or more than one step pays the fee.
 
-Every route with a swap or a bridge, and every route with more than one step, carries the fee.
+A route is also free when:
 
-A route also carries no fee when:
-
-- the wallet's balance can't cover the fee as well as the amount and gas. The route says so in `warnings`.
-- routing has no fee address on the source chain.
-- the fee transaction fails its simulation at build time because the wallet can't pay it.
-- the user has fee-free routing, below.
+- their wallet can't cover the fee as well as the amount and gas. You'll see a note about it in the route's `warnings`.
+- we don't have a fee address on the source chain.
+- the fee transaction fails its simulation at build time because their wallet can't pay it.
+- your user has fee-free routing, below.
 
 ## Fee-free routing
 
-Aria users can subscribe to fee-free routing. A subscriber's routes come back with `routingFeeWaived` set to true and no fee transaction.
+Aria users can subscribe to fee-free routing. Their routes come back with `routingFeeWaived` set to true and no fee transaction.
 
-The waiver needs a signed proof of `userAddress` in the body of `/routes/find` and `/transaction/build`, as `identityAuth`. See [Access and headers](/routing/access#signed-proofs). Without a valid proof, the fee is charged.
+To get the waiver, send a signed proof of `userAddress` as `identityAuth` in the body of `/routes/find` and `/transaction/build`. See [Access and headers](/routing/access#signed-proofs). If there's no valid proof, we charge the fee.
 
 ## Fees left unpaid
 
-When a route's separate fee transaction fails and both retries of it fail too, or the user declines to pay it, the fee is recorded as owed. See [Multi-step routes](/routing/concepts/multi-step-routes#when-a-fee-transaction-fails).
+If a route's separate fee transaction fails and both retries of it fail too, or your user declines to pay it, we record the fee as owed. See [Multi-step routes](/routing/concepts/multi-step-routes#when-a-fee-transaction-fails).
 
-The user's next route that carries a fee also collects what is owed. That amount is priced into the new route's input token and comes out of the amount sent with the rest of the fee, so the fee can be above the $5 cap. The owed fee is settled once that fee transaction lands. There is no other penalty.
+Their next route that carries a fee collects what they owe as well. We price it in the new route's input token and take it out of what they send along with the rest of the fee, so the fee on that route can go over the $5 cap. Once that fee transaction lands, what they owed is settled. There's no other penalty.
 
 ## Where to see it
 
-Each route shows the fee before the user commits:
+You'll see the fee on every route before your user commits:
 
 - `totalFees.breakdown.routingServiceFee` is the fee in USD.
-- A step's `feeCosts` has an entry named `Routing Fee` with the amount in base units. Its `owed` part, when present, is what pays earlier fees.
+- In a step's `feeCosts` there's an entry named `Routing Fee` with the amount in base units. If it has an `owed` part, that's what pays earlier fees.
 - `owedFees` on the route lists the earlier unpaid fees this route collects.
-- The build response's `feeTransaction` has the amount, the token, the address it goes to and, in `owed`, the part that pays earlier fees. `feesOwed` lists every fee the address still owes.
+- In the build response, `feeTransaction` has the amount, the token, the address it goes to and, in `owed`, the part that pays earlier fees. `feesOwed` lists every fee the address still owes.
 
 ## How it is paid
 
-On EVM chains and Solana, the fee is its own transaction, first in the build.
+On EVM chains and Solana, the fee is a transaction of its own, and it goes first in the build.
 
-On Cosmos it is usually added as the last message of the first route transaction (`carriesFee`), so the user signs one transaction instead of two. It is a separate first transaction when that route transaction is on another chain, is signed by another address or carries a memo.
+On Cosmos we usually add it as the last message of the first route transaction (`carriesFee`), so your user signs one transaction instead of two. It's a separate first transaction when that route transaction is on another chain, is signed by another address or carries a memo.
 
-On Bitcoin it is an output of the route's PSBT (`feeOutput`).
+On Bitcoin it's an output of the route's PSBT (`feeOutput`).
 
 ## If the route fails
 
-If a route fails after the fee was paid, routing asks for the fee to be refunded to the address that paid it. The route's progress shows `completion.refundRequested` once the request is accepted.
+If a route fails after the fee's been paid, we ask for it to be refunded to the address that paid it. Once that request is accepted, you'll see `completion.refundRequested` in the route's progress.
 
 ## Other costs
 
-Network gas is paid in each chain's native coin, as with any transaction. On some routes, gas for a later chain is bought from the amount sent; see [gas top-ups](/routing/concepts/routes-and-ranking#gas-checks). Bridges and swap venues charge their own fees, which come out of the amount and show in each step's `feeCosts`.
+Your users pay network gas in each chain's native coin, like any transaction. On some routes we buy gas for a later chain out of what they send (see [gas top-ups](/routing/concepts/routes-and-ranking#gas-checks)). Bridges and swap venues charge their own fees too. Those come out of the amount, and you'll find them in each step's `feeCosts`.

@@ -3,19 +3,19 @@ title: "Quickstart"
 description: "Get access, find a route, build it, sign it and follow it until the funds arrive."
 ---
 
-This walks through one route: 100 USDC from Ethereum to Base. The examples use `curl` and JavaScript with ethers v6.
+We'll walk through one route, moving 100 USDC from Ethereum to Base. The examples use `curl` and JavaScript with ethers v6.
 
 The base URL is `https://api.bridge.orchestralabs.org/api/v1`.
 
 <Note>
-  The API is moving to `api.bridge.orchestralabs.org`. Its current address, `https://bridge.orchestralabs.org/api/v1`, serves the same API and keeps working.
+  We're moving the API to `api.bridge.orchestralabs.org`. The current address, `https://bridge.orchestralabs.org/api/v1`, serves the same API and it'll keep working.
 </Note>
 
 <Steps>
   <Step title="Get access">
-    Email [dblackstone@orchestralabs.org](mailto:dblackstone@orchestralabs.org?subject=Routing%20API%20access) with the subject **Routing API access** and a line on what you are building.
+    Email [dblackstone@orchestralabs.org](mailto:dblackstone@orchestralabs.org?subject=Routing%20API%20access) with the subject **Routing API access** and a line on what you're building.
 
-    There are no API keys yet, and no request needs one. See [Access and headers](/routing/access).
+    We don't have API keys yet, and no request needs one. See [Access and headers](/routing/access).
   </Step>
 
   <Step title="Find routes">
@@ -34,13 +34,13 @@ The base URL is `https://api.bridge.orchestralabs.org/api/v1`.
       }'
     ```
 
-    The response has up to three routes, best first, in `routes`. Each has an `id`, the `estimatedToAmount` that should arrive, its `steps`, its fees and an `expiresAt`. Show them to the user and let them choose. `bestRoute` is the first one.
+    You'll get up to three routes back in `routes`, best first. Each one has an `id`, the `estimatedToAmount` that should arrive, its `steps`, its fees and an `expiresAt`. Show them to your user and let them choose. `bestRoute` is the first one.
 
-    To fix what arrives instead, send `toAmount` in place of `fromAmount`. See [Send and receive amounts](/routing/concepts/exact-amounts).
+    If you'd rather fix what arrives, send `toAmount` in place of `fromAmount`. See [Send and receive amounts](/routing/concepts/exact-amounts).
   </Step>
 
   <Step title="Build the transactions">
-    Send the chosen route back exactly as you received it, with its `id` and the same sender.
+    Send the route they picked back exactly as you got it, with its `id` and the same sender.
 
     ```javascript
     const API = "https://api.bridge.orchestralabs.org/api/v1";
@@ -59,13 +59,13 @@ The base URL is `https://api.bridge.orchestralabs.org/api/v1`.
     });
     ```
 
-    `build.transactions` lists every transaction in the order to sign and send. When a token approval is needed, it is in the list just before the transaction that spends the token, for the exact amount.
+    `build.transactions` lists every transaction in the order to sign and send them. If a token approval is needed, it's in the list just before the transaction that spends the token, and it's for the exact amount.
 
-    Build before `route.expiresAt`. If the quote has expired, the build answers 410 and you find routes again.
+    Build before `route.expiresAt`. If the quote's expired, you'll get a 410 and you'll need to find routes again.
   </Step>
 
   <Step title="Sign">
-    Ask routing for the exact payload of each transaction, then have the user's wallet sign each one. Routing never sees the user's keys.
+    Ask us for the exact payload of each transaction, then have your user's wallet sign each one. We never see their keys.
 
     ```javascript
     // wallet: an ethers v6 Wallet, or any signer that signs without sending
@@ -108,21 +108,21 @@ The base URL is `https://api.bridge.orchestralabs.org/api/v1`.
     });
     ```
 
-    Check `submitted.success`: a bad signature or a failed broadcast answers 200 with `success` false and the reason in `results`.
+    Check `submitted.success`. A bad signature or a failed broadcast still comes back 200, with `success` false and the reason in `results`.
 
-    Routing broadcasts what can go out now and returns. A transaction that waits for funds from an earlier step is sent by routing when those funds arrive. If `bridgeContinuations` is present, here or later in the route's progress, the wallet has one more transaction to sign. See [Multi-step routes](/routing/concepts/multi-step-routes).
+    We broadcast whatever can go out now and then respond. If a transaction's waiting on funds from an earlier step, we send it when those funds arrive. If you see `bridgeContinuations`, here or later in the route's progress, the wallet has one more transaction to sign. See [Multi-step routes](/routing/concepts/multi-step-routes).
 
-    A route is broadcast once. Submitting it again returns its state instead of a second broadcast.
+    We only broadcast a route once. If you submit it again, you get its state back and nothing goes out a second time.
   </Step>
 
   <Step title="Track to delivery">
-    Poll the route's progress until its `status` is `completed`, `failed` or `partial_failure`. This call needs a signed proof that the user controls the address, sent in `X-Identity-Auth`. A proof lasts up to 5 minutes, so make a new one when it expires. [Access and headers](/routing/access#signed-proofs) shows how to make one.
+    Poll the route's progress until its `status` is `completed`, `failed` or `partial_failure`. You'll need a signed proof that your user controls the address, sent in `X-Identity-Auth`. A proof lasts up to 5 minutes, so make a new one when it runs out. [Access and headers](/routing/access#signed-proofs) shows how to make one.
 
     ```bash
     curl "https://api.bridge.orchestralabs.org/api/v1/transaction/recovery/ROUTE_ID?userAddress=0xYourUserAddress" \
       -H "X-Identity-Auth: BASE64_OF_THE_PROOF_JSON"
     ```
 
-    `completed` means every step is confirmed on chain, including the delivery to the recipient. See [Status tracking](/routing/concepts/status-tracking).
+    `completed` means every step is confirmed on chain, delivery to the recipient included. See [Status tracking](/routing/concepts/status-tracking).
   </Step>
 </Steps>

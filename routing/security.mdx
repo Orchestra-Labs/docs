@@ -1,38 +1,38 @@
 ---
 title: "Security and custody"
-description: "Routing never holds keys or funds, and approves only what a step spends."
+description: "We never hold keys or funds, and approvals only cover what a step spends."
 ---
 
 ## Nothing is held
 
-Routing never holds the user's keys or funds. It builds unsigned transactions, the user's wallet signs them, and the funds move from the wallet through each bridge and swap to the recipient.
+We never hold your users' keys or funds. We build unsigned transactions, their wallet signs them, and the funds go from that wallet through each bridge and swap to the recipient.
 
-Routing does broadcast the signed transactions. A signed transaction can only do what the user signed, so broadcasting it gives routing no control over the funds.
+We do broadcast the signed transactions. A signed transaction can only do what your user signed, so broadcasting it doesn't give us any control over the funds.
 
 ## Exact approvals
 
-On EVM chains, a token approval is for the exact amount the steps spend, never unlimited. If the existing allowance already covers it, no approval is added.
+On EVM chains, a token approval only covers the exact amount the steps spend. If the existing allowance already covers that, we don't add one.
 
-This costs the user one approval transaction for a token whenever there is no allowance, and it means no contract is left able to move more of the user's tokens later.
+It costs your user one approval transaction for a token whenever there's no allowance, and it means no contract is left able to move more of their tokens later.
 
 ## The build checks the route against the quote
 
-The build checks the route you send against the copy routing stored when it quoted it. It refuses a route whose `fromAmount`, `estimatedToAmount`, first or last token, number of steps or step types differ.
+When you build, we check the route you send against the copy we stored when we quoted it. If its `fromAmount`, `estimatedToAmount`, first or last token, number of steps or step types differ, we refuse it.
 
-It takes the slippage tolerance, owed fees, gas top-ups and exact-output amounts from the stored copy, not from the route sent.
+We take the slippage tolerance, owed fees, gas top-ups and exact-output amounts from our stored copy, so changing them in the route you send has no effect.
 
-The output goes to `receiverAddress` in the build request, or to `userAddress` when it is absent. Send the recipient the route was quoted for.
+The output goes to `receiverAddress` in the build request, or to `userAddress` if there isn't one. Send the recipient the route was quoted for.
 
 ## Recipients are checked
 
-Addresses are checked against their chain. On Cosmos chains whose address prefix routing knows, the recipient's prefix must match the destination chain; on others, only the address format is checked. A route that ends on a different kind of chain from where it starts needs an explicit `receiverAddress` at build time.
+We check addresses against their chain. On Cosmos chains whose address prefix we know, the recipient's prefix has to match the destination chain. On the others, we only check the address format. If a route ends on a different kind of chain from where it starts, you need to send an explicit `receiverAddress` at build time.
 
 ## Only the sender sees a route
 
-Route progress, retries, continuations and fee retries answer only for the address that built and submitted the route.
+We only answer route progress, retries, continuations and fee retries for the address that built and submitted the route.
 
-Progress, retries, continuation reports, fee retry reports and the stranded-funds calls also need a signed proof that the caller controls that address. See [Access and headers](/routing/access).
+Progress, retries, continuation reports, fee retry reports and the stranded-funds calls also need a signed proof that whoever's calling controls that address. See [Access and headers](/routing/access).
 
 ## Calls from browsers
 
-The API does not allow cross-origin browser requests from other sites today, so a web page can't call it directly. Call it from your own server or from a native app.
+We don't allow cross-origin browser requests from other sites today, so a web page can't call the API directly. Call it from your own server or a native app.

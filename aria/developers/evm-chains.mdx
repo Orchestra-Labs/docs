@@ -5,15 +5,15 @@ description: "Use Aria with Ethereum and EVM-compatible chains through EIP-6963 
 
 ## Overview
 
-Aria supports Ethereum and EVM-compatible chains through the standard Ethereum provider interface, so libraries such as ethers.js and web3.js work with it.
+Aria supports Ethereum and EVM-compatible chains through the standard Ethereum provider interface, so libraries like ethers.js and web3.js work with it.
 
-Aria's provider follows EIP-1193, so it works with dApps built for MetaMask or other Ethereum wallets. The provider sets `isAria: true`, and also `isMetaMask: true` for dApps that only look for MetaMask.
+Its provider follows EIP-1193, so if your dApp was built for MetaMask or another Ethereum wallet, it works with Aria. The provider sets `isAria: true`, and `isMetaMask: true` as well, for dApps that only look for MetaMask.
 
-Aria announces itself through EIP-6963, the multi-wallet discovery standard, as **Aria Wallet** with the rdns `org.orchestralabs.aria`, whatever other wallets are installed. The same provider is always at `window.aria.ethereum`, and Aria sets `window.ethereum` to it when no other wallet holds it. Prefer EIP-6963: with MetaMask or Trust installed, `window.ethereum` is usually theirs. See [Alongside other wallets](/aria/developers/other-wallets).
+Whatever other wallets your user has installed, Aria announces itself through EIP-6963, the multi-wallet discovery standard, as **Aria Wallet** with the rdns `org.orchestralabs.aria`. You'll always find the same provider at `window.aria.ethereum`, and Aria sets `window.ethereum` to it when no other wallet holds it. Go with EIP-6963 if you can, because if your user has MetaMask or Trust installed, `window.ethereum` is usually theirs. [Alongside other wallets](/aria/developers/other-wallets) has more on that.
 
 ## Supported chains
 
-Aria supports the EVM chains in its registry, including:
+Aria supports the EVM chains in its registry, including these:
 
 | Mainnets | Chain ID |
 | --- | --- |
@@ -33,11 +33,11 @@ Aria supports the EVM chains in its registry, including:
 | Arbitrum Sepolia | 421614 |
 | Base Sepolia | 84532 |
 
-Each site has its own network. A site starts on Ethereum mainnet and stays on the network it last switched to. To ask for another network, use `wallet_switchEthereumChain`, or `wallet_addEthereumChain` for one Aria doesn't know (see [Adding networks](#adding-networks)).
+Every site gets its own network. Yours starts on Ethereum mainnet and stays on whichever network it last switched to. If you want another one, use `wallet_switchEthereumChain`, or `wallet_addEthereumChain` if it's one Aria doesn't know (see [Adding networks](#adding-networks)).
 
 ## Connecting
 
-Find Aria through EIP-6963, then connect with the standard Ethereum provider methods:
+First find Aria through EIP-6963, then connect with the standard Ethereum provider methods:
 
 ```javascript
 // Find Aria among the installed wallets
@@ -70,9 +70,9 @@ const userAddress = accounts[0];
 console.log("Connected:", userAddress);
 ```
 
-`eth_requestAccounts` shows the connect screen unless the user already approved your site in this browser session, in any chain family, or turned **Skip connection prompts** on in Aria's Default Behavior. See [Connecting to sites](/aria/connecting-to-sites).
+`eth_requestAccounts` shows your user the connect screen unless they've already approved your site in this browser session, in any chain family, or they've turned **Skip connection prompts** on in Aria's Default Behavior. There's more on that in [Connecting to sites](/aria/connecting-to-sites).
 
-The examples on this page use `ariaProvider` from `findAria()`.
+Every example on this page uses the `ariaProvider` you got from `findAria()`.
 
 ### Using ethers.js
 
@@ -105,7 +105,7 @@ async function connectWithEthers() {
 
 ## Ethereum provider
 
-Aria's Ethereum provider supports these methods:
+Here's what Aria's Ethereum provider supports:
 
 | Method | Description |
 | --- | --- |
@@ -123,19 +123,19 @@ Aria's Ethereum provider supports these methods:
 | `wallet_switchEthereumChain` | Switch the site to a different chain |
 | `wallet_addEthereumChain` | Add a chain Aria doesn't know |
 
-Read-only calls go to the chain's RPC through Aria: `eth_blockNumber`, `eth_getBalance`, `eth_getCode`, `eth_getStorageAt`, `eth_getTransactionCount`, `eth_getBlockByNumber`, `eth_getBlockByHash`, `eth_getTransactionByHash`, `eth_getTransactionReceipt`, `eth_call`, `eth_estimateGas`, `eth_gasPrice`, `eth_feeHistory` and `eth_maxPriorityFeePerGas`.
+Read-only calls go through Aria to the chain's RPC: `eth_blockNumber`, `eth_getBalance`, `eth_getCode`, `eth_getStorageAt`, `eth_getTransactionCount`, `eth_getBlockByNumber`, `eth_getBlockByHash`, `eth_getTransactionByHash`, `eth_getTransactionReceipt`, `eth_call`, `eth_estimateGas`, `eth_gasPrice`, `eth_feeHistory` and `eth_maxPriorityFeePerGas`.
 
-Any other method, including `eth_sign`, `eth_signTypedData` and `eth_signTypedData_v3`, fails with error -32601.
+Anything else fails with error -32601, and that includes `eth_sign`, `eth_signTypedData` and `eth_signTypedData_v3`.
 
-The provider also has the legacy `enable()`, `send(method, params)` and `sendAsync(payload, callback)`, and the properties `chainId`, `networkVersion`, `selectedAddress` and `isConnected()`.
+The legacy `enable()`, `send(method, params)` and `sendAsync(payload, callback)` are there too, along with the properties `chainId`, `networkVersion`, `selectedAddress` and `isConnected()`.
 
 <Note>
-  Signing needs a connected site (error 4100 otherwise). The address in `personal_sign` and `eth_signTypedData_v4` must be the wallet's (-32602 otherwise). Aria also refuses, with -32602, a transaction whose `chainId`, or typed data whose domain `chainId`, isn't the site's current chain: switch chains first. A rejected request fails with 4001. Requests time out in the page after 3 minutes, and an approval screen closes after 2.
+  Your site has to be connected to sign, or you get error 4100. The address in `personal_sign` and `eth_signTypedData_v4` has to be the wallet's, or you get -32602. Aria also refuses with -32602 when a transaction's `chainId`, or the domain `chainId` in typed data, isn't your site's current chain, so switch chains first. If your user rejects a request, it fails with 4001. Requests time out in the page after 3 minutes, and an approval screen closes after 2.
 </Note>
 
 ## Transactions
 
-Send ETH and call smart contracts with ethers.js:
+Here's how you send ETH and call smart contracts with ethers.js:
 
 ### Send ETH
 
@@ -203,7 +203,7 @@ async function interactWithToken() {
 
 ## Message signing
 
-Sign messages for sign-in or other off-chain uses:
+For sign-in or anything else off-chain, sign a message:
 
 ```javascript
 import { ethers } from "ethers";
@@ -256,14 +256,14 @@ async function signTypedData() {
 
 ## Adding networks
 
-Switch the site to another chain, or add a chain Aria doesn't know.
+You can switch your site to another chain, or add one Aria doesn't know.
 
-- `wallet_switchEthereumChain` needs a connected site (error 4100 otherwise). It switches without a screen, for chains in Aria's registry or added before. For any other chain it fails with error 4902.
-- `wallet_addEthereumChain` returns `null` at once for a chain Aria already knows. For any other chain it shows the user an **Add Network** screen, and records the chain ID once approved (4001 if rejected). It doesn't switch the site to the chain: call `wallet_switchEthereumChain` after it.
-- Called before the site connects, `wallet_addEthereumChain` also sets the network the connect screen names, if the connect request follows within 5 seconds. The site connects on that network.
+- `wallet_switchEthereumChain` only works once your site's connected, or you get error 4100. For a chain in Aria's registry, or one that's been added before, it switches without a screen. For any other chain it fails with error 4902.
+- `wallet_addEthereumChain` returns `null` straight away if Aria already knows the chain. For any other chain it shows your user an **Add Network** screen and records the chain ID once they approve. If they reject it, you get 4001. It doesn't switch your site to the chain, so call `wallet_switchEthereumChain` after it.
+- If you call `wallet_addEthereumChain` before your site connects, and the connect request follows within 5 seconds, it also sets the network the connect screen names. Your site then connects on that network.
 
 <Warning>
-  Aria reaches EVM chains only through the RPCs in its registry. It doesn't use the `rpcUrls` your site sends, so on an added chain that isn't in the registry, calls that need the network fail with error 4901. `personal_sign` and `eth_signTypedData_v4` still work there, since they need no network.
+  Aria only reaches EVM chains through the RPCs in its registry. It doesn't use the `rpcUrls` your site sends, so on an added chain that isn't in the registry, any call that needs the network fails with error 4901. `personal_sign` and `eth_signTypedData_v4` still work there, since they don't need the network.
 </Warning>
 
 ```javascript
@@ -337,5 +337,5 @@ provider.on("disconnect", () => showConnectButton());
 ```
 
 <Warning>
-  When the chain changes, reload your app so all state is updated. Some dApps break if they don't handle chain changes.
+  When the chain changes, reload your app so all its state gets updated. Some dApps break if they don't handle chain changes.
 </Warning>

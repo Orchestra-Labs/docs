@@ -5,41 +5,41 @@ description: "What a request needs, and the signed proof some calls ask for."
 
 ## Getting access
 
-Email [dblackstone@orchestralabs.org](mailto:dblackstone@orchestralabs.org?subject=Routing%20API%20access) with the subject **Routing API access** and a line on what you are building.
+Email [dblackstone@orchestralabs.org](mailto:dblackstone@orchestralabs.org?subject=Routing%20API%20access) with the subject **Routing API access** and a line on what you're building.
 
 ## API keys
 
-There are no API keys yet, and no request needs one. When keys arrive, this page will say how to send yours.
+We don't have API keys yet, and no request needs one. When we add them, we'll explain on this page how to send yours.
 
 ## What every request needs
 
-POST requests send JSON with `Content-Type: application/json`. A request body can be up to 50 KB.
+Send POST requests as JSON with `Content-Type: application/json`. A request body can be up to 50 KB.
 
-Nothing else is required on most calls. Calls that act on a user's route need a signed proof, described below. Requests are counted per IP address, as described in [Rate limits](/routing/rate-limits).
+Most calls don't need anything else. The ones that act on one of your users' routes need a signed proof, which is covered below. We count requests per IP address, as [Rate limits](/routing/rate-limits) explains.
 
 ## Fee level
 
-`/routes/find`, `/transaction/build`, `/transaction/prepare`, `/transaction/continuation` and `/transaction/fee-retry` take an optional `feeLevel` in the body: `low`, `average` or `high`. It sets how the gas of the transactions routing builds is priced. It defaults to `average`. Any other value gets 400 with `INVALID_FEE_LEVEL`.
+`feeLevel` sets how we price the gas on the transactions we build. It's optional, and you send it in the body of `/routes/find`, `/transaction/build`, `/transaction/prepare`, `/transaction/continuation` and `/transaction/fee-retry` as `low`, `average` or `high`. It defaults to `average`. Anything else gets a 400 with `INVALID_FEE_LEVEL`.
 
-Send the same level on the find, build and prepare calls of one route, so the gas set aside at quote time matches what is signed.
+Send the same level on the find, build and prepare calls for one route, so the gas we set aside at quote time matches what gets signed.
 
 ## Aria's headers
 
-Requests from Aria Wallet carry `X-Aria-Version` and `X-Aria-Platform`. Leave them out. Requests without them are accepted.
+Aria Wallet sends `X-Aria-Version` and `X-Aria-Platform` on its requests. Leave them out of yours. We accept requests without them.
 
-If they are sent, a version below Aria's current minimum is refused with 426 and this body:
+If you do send them, a version below Aria's current minimum gets a 426 with this body:
 
 ```json
 { "code": "UPDATE_REQUIRED", "minimum": "<lowest supported version>", "storeUrl": "<store link, or null>" }
 ```
 
-Some routes are only offered to Aria versions that can sign them:
+We only offer some routes to Aria versions that can sign them:
 
 - receive-mode routes that deliver an exact amount (see [Send and receive](/routing/concepts/exact-amounts)),
 - EVM swaps through LI.FI and 0x,
 - some Solana swaps (see [Signing](/routing/concepts/signing#solana)).
 
-Other callers get the remaining routes.
+Everyone else gets the rest of the routes.
 
 ## Optional headers
 
@@ -51,7 +51,7 @@ Other callers get the remaining routes.
 
 ## Signed proofs
 
-Some calls act on a route that belongs to an address, so they ask for proof that the caller controls it. Send the proof as `identityAuth` in the JSON body, or in `X-Identity-Auth` as base64 of the proof's JSON. The body wins when both are sent.
+Some calls act on a route that belongs to an address, so they need proof that whoever's calling controls it. Send the proof as `identityAuth` in the JSON body, or in `X-Identity-Auth` as base64 of the proof's JSON. If you send both, we use the body.
 
 | Call | Proof |
 | --- | --- |
@@ -63,9 +63,9 @@ Some calls act on a route that belongs to an address, so they ask for proof that
 | `POST /transaction/fee-retry/ack` | Required. Works once. |
 | `POST /routes/find`, `POST /transaction/build` | Optional, in the body. Only used to waive the routing fee for a fee-free routing subscriber. Without a valid proof, the fee is charged. |
 
-Where a proof is required, a missing or invalid one gets 401 with `success` false and an `error` saying why.
+Where a proof is required, a missing or invalid one gets a 401 with `success` false and an `error` that says why.
 
-A proof is a short text message signed by the user's wallet, sent as:
+A proof is a short text message your user's wallet signs. You send it as:
 
 ```json
 {
@@ -77,7 +77,7 @@ A proof is a short text message signed by the user's wallet, sent as:
 }
 ```
 
-The message has this exact layout, with line feeds and no trailing newline:
+The message has to follow this layout exactly, with line feeds and no trailing newline:
 
 ```text
 bridge.orchestralabs.org asks you to sign with your Ethereum account:
@@ -96,12 +96,12 @@ Expiration Time: 2026-12-11T12:05:00.000Z
 The rules:
 
 - The first line names `bridge.orchestralabs.org` and the account type: Ethereum, Cosmos, Solana or Bitcoin.
-- The second line is the address. The proof's `address` and `family` must equal the message's address and `Chain Family`.
-- The signed address must be the call's `userAddress`. EVM, Cosmos and segwit Bitcoin addresses are compared without case; Solana and legacy Bitcoin addresses exactly. A Cosmos proof covers only the address it names, so a `cosmos1...` proof does not cover an `osmo1...` address.
-- The statement and URI are one non-empty line each, of your choosing.
-- `Purpose` is `routing-user` and `Chain Family` is `evm`, `cosmos`, `solana` or `bitcoin`. There is no `User ID` line.
+- The second line is the address. The proof's `address` and `family` have to equal the message's address and `Chain Family`.
+- The signed address has to be the call's `userAddress`. We compare EVM, Cosmos and segwit Bitcoin addresses without case, and Solana and legacy Bitcoin addresses exactly. A Cosmos proof only covers the address it names, so a `cosmos1...` proof doesn't cover an `osmo1...` address.
+- The statement and URI are up to you, as long as each one is a single non-empty line.
+- `Purpose` is `routing-user` and `Chain Family` is `evm`, `cosmos`, `solana` or `bitcoin`. There's no `User ID` line.
 - The nonce is 16 to 64 letters or digits.
-- Times are UTC with milliseconds. `Issued At` is within the last 5 minutes, or at most 30 seconds ahead of the server's clock. `Expiration Time` is later than now and at most 5 minutes after `Issued At`.
+- Times are UTC with milliseconds. `Issued At` has to be within the last 5 minutes, or at most 30 seconds ahead of our server's clock. `Expiration Time` has to be later than now and at most 5 minutes after `Issued At`.
 
 How each family signs:
 
@@ -112,7 +112,7 @@ How each family signs:
 | `solana` | Ed25519 over the message bytes as they are, base64. |
 | `bitcoin` | Mainnet only. P2WPKH and P2TR: BIP-322 simple, base64, with or without the `smp` prefix. P2WPKH also takes a BIP-137 signature. P2PKH: a legacy signed message. P2SH-P2WPKH: BIP-137. P2WSH addresses and BIP-322 full or proof-of-funds signatures are refused. |
 
-An EVM proof with ethers v6:
+Here's an EVM proof with ethers v6:
 
 ```javascript
 function proofMessage(address, nonce, issued) {

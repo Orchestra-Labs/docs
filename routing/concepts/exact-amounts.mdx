@@ -3,33 +3,33 @@ title: "Send and receive amounts"
 description: "Fix what leaves the wallet, or fix what arrives."
 ---
 
-Every route request sets one side of the trade. Send `fromAmount` or `toAmount`, in base units, as a string.
+Every route request sets one side of the trade. You send either `fromAmount` or `toAmount`, in base units, as a string.
 
 ## Send mode
 
-With `fromAmount`, exactly that amount leaves the wallet. The routing fee, any owed fees, gas set aside for the first transaction and bridge fees come out of it, never on top.
+With `fromAmount`, the routing fee, any owed fees, gas set aside for the first transaction and bridge fees all come out of that amount, so exactly that much leaves your user's wallet.
 
-The route's `steps[0].fromAmount` shows what is left for the first step. `estimatedToAmount` is what should arrive, and `minimumToAmount` is the least that arrives within the slippage tolerance. `exactOutput` is always false in send mode.
+`steps[0].fromAmount` on the route shows what's left for the first step. `estimatedToAmount` is what should arrive, and `minimumToAmount` is the least that arrives within the slippage tolerance. In send mode, `exactOutput` is always false.
 
 ## Receive mode
 
-With `toAmount`, routing works backwards from the amount the recipient should get. Each route's `fromAmount` covers the input the steps need, the routing fee and a reserve for gas on the source chain.
+With `toAmount`, we work backwards from what the recipient should get. Each route's `fromAmount` covers the input its steps need, the routing fee and a reserve for gas on the source chain.
 
-A route comes back in one of two shapes, marked by `exactOutput`:
+Each route comes back in one of two shapes, and `exactOutput` tells you which:
 
-- `exactOutput` true: exactly `toAmount` arrives, and `estimatedToAmount` and `minimumToAmount` both equal it. Each step that makes this so carries `exactOut`, and the route's `fromAmount` is the most it spends. Input it doesn't spend stays where `guaranteedOutput.leftover` says.
-- `exactOutput` false: at least `toAmount` arrives. `fromAmount` also includes a buffer for price movement, `guaranteedOutput.overshootBufferBps`. All of it is spent, and what the buffer buys arrives too.
+- `exactOutput` true: exactly `toAmount` arrives, and `estimatedToAmount` and `minimumToAmount` both equal it. Each step that makes that happen carries `exactOut`, and the route's `fromAmount` is the most it'll spend. Whatever input it doesn't spend stays where `guaranteedOutput.leftover` says.
+- `exactOutput` false: at least `toAmount` arrives. `fromAmount` also includes a buffer for price movement, `guaranteedOutput.overshootBufferBps`. It all gets spent, and whatever the buffer buys arrives too.
 
-Routing checks every route forwards. A route whose estimate falls short of `toAmount` is dropped.
+We also check every route forwards, and drop any route whose estimate falls short of `toAmount`.
 
-Exact routes are only offered to Aria versions that can sign them. Other callers get "at least" routes, with `exactOutput` false.
+We only offer exact routes to Aria versions that can sign them. Everyone else gets "at least" routes, with `exactOutput` false.
 
-In receive mode routes are ranked by the least the user spends. See [Routes and ranking](/routing/concepts/routes-and-ranking).
+In receive mode, we rank routes by the least your user spends. See [Routes and ranking](/routing/concepts/routes-and-ranking).
 
 ## Gas
 
-Network gas is paid in each chain's native coin, as with any transaction. When gas for the first transaction is paid in the token sent, it comes out of the amount. A few bridges also charge a fixed fee in the source chain's native coin. A step shows this as `sourceNativeFee`, and it is paid on top of the amount.
+Network gas is paid in each chain's native coin, like any transaction. When gas for the first transaction is paid in the token they're sending, it comes out of the amount. A few bridges also charge a fixed fee in the source chain's native coin. You'll see it on the step as `sourceNativeFee`, and that one's paid on top of the amount.
 
 ## Zeroing a balance
 
-Because fees come out of the amount, a user can send their whole balance of a token, or close to it.
+Since fees come out of the amount, your users can send their whole balance of a token, or close to it.

@@ -5,7 +5,7 @@ description: "Error shapes, codes and what to do about each."
 
 ## The error shape
 
-Most errors return this body:
+Most errors come back with this body:
 
 ```json
 {
@@ -17,11 +17,11 @@ Most errors return this body:
 }
 ```
 
-`error` explains the problem in words. `code` is stable and safe to branch on. `retryable` says whether the same request may work later. `details` adds context when there is some.
+`error` tells you what went wrong, in words. `code` is stable, so it's the one to branch on. `retryable` says whether the same request might work later, and `details` adds context when there is some.
 
-Some tracking endpoints answer with a shorter body, `success` and `error` only. Branch on the HTTP status for those.
+Some tracking endpoints send a shorter body with only `success` and `error`. For those, branch on the HTTP status.
 
-A few failures answer 200 with `success` false instead of an error status: a failed broadcast on `/transaction/submit` and `/transaction/submit-signatures`, a bad signature or expired payload on `/transaction/submit-signatures`, and a payload `/transaction/prepare` couldn't make. Always check `success`.
+A few failures still come back as 200, with `success` false: a failed broadcast on `/transaction/submit` and `/transaction/submit-signatures`, a bad signature or expired payload on `/transaction/submit-signatures`, and a payload `/transaction/prepare` couldn't make. So always check `success`.
 
 ## Codes
 

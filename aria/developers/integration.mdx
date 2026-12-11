@@ -5,7 +5,7 @@ description: "Connect a Cosmos dApp to Aria Wallet through the injected window.a
 
 ## Quick start
 
-Aria adds itself to every page as `window.aria`, so there is no SDK to install.
+Aria adds itself to every page as `window.aria`, so you've got no SDK to install.
 
 ```javascript
 // 1. Check that Aria is installed
@@ -24,13 +24,13 @@ console.log("Public key:", key.pubKey);
 console.log("Algorithm:", key.algo);
 ```
 
-For EVM, Solana and Bitcoin, see [EVM chains](/aria/developers/evm-chains), [Solana](/aria/developers/solana) and [Bitcoin](/aria/developers/bitcoin).
+If you're building on EVM, Solana or Bitcoin, they have their own pages: [EVM chains](/aria/developers/evm-chains), [Solana](/aria/developers/solana) and [Bitcoin](/aria/developers/bitcoin).
 
 ## Detecting Aria
 
-Aria's content script starts at `document_start`, but it adds `window.aria` by loading a script into the page, so `window.aria` can appear after your first scripts run. Wait for the document to finish loading before you decide the wallet is missing.
+Aria's content script starts at `document_start`, but it adds `window.aria` by loading a script into the page, so it can show up after your first scripts have run. Wait for the document to finish loading before you decide the wallet's missing.
 
-Aria is added to the top-level page only, not to iframes.
+Aria only goes into the top-level page. Iframes don't get it.
 
 ```javascript
 async function getAria() {
@@ -56,17 +56,17 @@ if (aria) {
 ```
 
 <Tip>
-  Aria fires `aria_keystorechange` and `keplr_keystorechange` on `window` once `window.aria` is in place, so you can listen for those instead of polling. `await window.aria.ping()` resolves once the wallet answers.
+  Once `window.aria` is in place, Aria fires `aria_keystorechange` and `keplr_keystorechange` on `window`, so you can listen for those and skip the polling. `await window.aria.ping()` resolves once the wallet answers.
 </Tip>
 
 ## Connecting to the wallet
 
-Call `enable()` to ask for access to one or more chains. Aria shows the user a connect screen unless:
+Call `enable()` to ask for access to one or more chains. Your user gets a connect screen unless:
 
-- the user already approved your site in this browser session, in any chain family (one approval covers EVM, Solana, Bitcoin and Cosmos), or
-- the user turned connection prompts off for your site, or by default.
+- they've already approved your site in this browser session, in any chain family (one approval covers EVM, Solana, Bitcoin and Cosmos), or
+- they've turned connection prompts off, for your site or by default.
 
-See [Connecting to sites](/aria/connecting-to-sites) for what the user sees.
+[Connecting to sites](/aria/connecting-to-sites) shows what they see.
 
 ```javascript
 await window.aria.enable("cosmoshub-4");
@@ -95,7 +95,7 @@ const key = await window.aria.getKey("cosmoshub-4");
 
 ## Multi-chain support
 
-Enable several chains in one call. Each chain gets its own address from the same recovery phrase.
+You can enable several chains in one call. Each one gets its own address from the same recovery phrase.
 
 ```javascript
 await window.aria.enable(["cosmoshub-4", "osmosis-1"]);
@@ -108,11 +108,11 @@ console.log(cosmosKey.bech32Address);  // cosmos1...
 console.log(osmosisKey.bech32Address); // osmo1...
 ```
 
-`getKey()` works for any chain in Aria's registry, whether or not the user has turned it on in the wallet. For a chain outside the registry, see [Adding chains](/aria/developers/adding-chains).
+`getKey()` works for any chain in Aria's registry, whether or not your user has turned it on in the wallet. If the chain's outside the registry, [Adding chains](/aria/developers/adding-chains) covers it.
 
 ## Keplr compatibility
 
-Aria follows Keplr's provider API, so an integration written for Keplr works with Aria. When Keplr isn't installed, Aria also answers on `window.keplr`.
+Aria follows Keplr's provider API, so if you wrote your integration for Keplr, it works with Aria. When Keplr isn't installed, Aria answers on `window.keplr` too.
 
 ```javascript
 // Always Aria
@@ -126,12 +126,12 @@ const keplrIsAria = Boolean(window.aria) && window.keplr === window.aria;
 ```
 
 <Note>
-  `window.aria` always points to Aria and can't be replaced. Aria takes `window.keplr` only when no other wallet holds it, and leaves it replaceable, so with Keplr installed `window.keplr` is Keplr. Offer Aria as its own choice through `window.aria`. See [Alongside other wallets](/aria/developers/other-wallets).
+  `window.aria` always points to Aria and nothing can replace it. Aria only takes `window.keplr` when no other wallet holds it, and it leaves it replaceable, so if your user has Keplr installed, `window.keplr` is Keplr. Offer Aria as its own choice through `window.aria`. [Alongside other wallets](/aria/developers/other-wallets) has more on that.
 </Note>
 
 ## Using cosmos-kit
 
-cosmos-kit's `@cosmos-kit/aria-extension` adapter connects through `window.aria`, so it needs no WalletConnect setup.
+cosmos-kit's `@cosmos-kit/aria-extension` adapter connects through `window.aria`, so you don't need to set up WalletConnect for it.
 
 ```bash
 npm install @cosmos-kit/react @cosmos-kit/aria-extension chain-registry
@@ -181,12 +181,12 @@ function ConnectButton() {
 
 ## Account change events
 
-Aria fires these events on `window` for sites connected for Cosmos in this browser session:
+If your site's connected for Cosmos in this browser session, Aria fires these events on `window`:
 
-- when the user switches to a different wallet in Aria, and
-- when the user removes your site from Connected Apps.
+- when your user switches to a different wallet in Aria, and
+- when they remove your site from Connected Apps.
 
-Re-read the key when one fires. After a removal, your site's next `enable()` or `getKey()` asks the user to connect again.
+When one fires, read the key again. If they removed your site, your next `enable()` or `getKey()` asks them to connect again.
 
 ```javascript
 window.addEventListener("keplr_keystorechange", async () => {
@@ -199,11 +199,11 @@ window.aria.on("keplr_keystorechange", onChange);
 window.aria.off("keplr_keystorechange", onChange);
 ```
 
-Each change fires all three names: `aria_keystore_change`, `aria_keystorechange` and `keplr_keystorechange`. `window.aria.on()` and `off()` accept any of the three and ignore other names.
+Every change fires all three names: `aria_keystore_change`, `aria_keystorechange` and `keplr_keystorechange`. `window.aria.on()` and `off()` take any of the three and ignore anything else.
 
 ## Error handling
 
-Calls reject with an `Error` whose `message` says what happened.
+When a call fails, it rejects with an `Error`, and its `message` tells you what happened.
 
 ```javascript
 async function connectWallet() {
@@ -241,7 +241,7 @@ async function connectWallet() {
 
 ## TypeScript
 
-There is no published types package. Copy the interface from the [API reference](/aria/developers/api-reference#type-definitions) and declare the global:
+We don't publish a types package, so copy the interface from the [API reference](/aria/developers/api-reference#type-definitions) and declare the global:
 
 ```typescript
 declare global {

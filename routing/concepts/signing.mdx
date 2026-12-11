@@ -3,41 +3,41 @@ title: "Signing"
 description: "What the wallet signs on each kind of chain, and the two ways to hand the signatures back."
 ---
 
-Routing builds transactions but never signs them. The user's wallet signs every one, and routing broadcasts the signed transactions.
+We build the transactions and your user's wallet signs every one of them. We don't sign anything ourselves. Once they're signed, we broadcast them.
 
 ## Two ways to submit
 
-**Prepare, then submit signatures.** After the build, call `/transaction/prepare` with the signer for each chain. It returns one payload per transaction, complete with nonce, fees and gas. Sign each payload and send the results to `/transaction/submit-signatures` with the returned `nonce`, within 30 minutes. This is the way Aria Wallet signs, and it works on every chain.
+**Prepare, then submit signatures.** After the build, call `/transaction/prepare` with the signer for each chain. You get one payload back per transaction, complete with nonce, fees and gas. Sign each payload and send the results to `/transaction/submit-signatures` with the returned `nonce`, within 30 minutes. It's how Aria Wallet signs, and it works on every chain.
 
-**Submit signed transactions.** If you assemble and sign the transactions yourself from the build response, send the signed bytes to `/transaction/submit`. On EVM, the build fills in nonce, fees and gas when it can.
+**Submit signed transactions.** If you assemble and sign the transactions yourself from the build response, send the signed bytes to `/transaction/submit`. On EVM, we fill in nonce, fees and gas in the build when we can.
 
 Either way, send every transaction of the route in one request, in build order.
 
-If `/transaction/prepare` can't make a payload, for example because a nonce or fee read failed or a Cosmos signer is missing, it answers with `success` false, no `signDocs` and an `error`. A bad signature, an expired payload or a reused `nonce` on `/transaction/submit-signatures` also answers 200, with `success` false and a failed entry in `results`. Check `success` on both.
+`/transaction/prepare` sometimes can't make a payload, which can happen when a nonce or fee read fails or a Cosmos signer is missing. Then it answers with `success` false, no `signDocs` and an `error`. A bad signature, an expired payload or a reused `nonce` on `/transaction/submit-signatures` also comes back 200, with `success` false and a failed entry in `results`. Check `success` on both.
 
 ## Your wallet must sign without sending
 
-Routing broadcasts the transactions itself so it can hold back a step until the funds from an earlier step arrive. That means the wallet has to return signed transactions rather than send them.
+We broadcast the transactions ourselves so we can hold back a step until the funds from an earlier step arrive. That means the wallet has to hand back signed transactions without sending them.
 
-Many browser wallets, MetaMask among them, only sign and send in one go. There is no endpoint today to report a transaction your user sent directly, so a route signed that way can't be followed or settled by routing.
+Many browser wallets, MetaMask among them, only sign and send in one go. We don't have an endpoint today for reporting a transaction your user sent directly, so we can't follow or settle a route that was signed that way.
 
 ## EVM
 
 The prepare payload is base64 JSON with `chainId` (a number), `to`, `data`, `value`, `gasLimit`, `nonce`, `type`, the fee fields and `signerAddress`. A `type` of `eip1559` carries `maxFeePerGas` and `maxPriorityFeePerGas`. A `legacy` one carries `gasPrice`.
 
-Sign it as a transaction and send the signed transaction as 0x hex. Nonces are already sequenced across the route, so sign them as given. Fees follow the request's `feeLevel`.
+Sign it as a transaction and send the signed transaction as 0x hex. We've already sequenced the nonces across the route, so sign them as they are. Fees follow the request's `feeLevel`.
 
 ## Cosmos
 
-In `chainSigners`, send each Cosmos chain's signer with `signerInfo`: the base64 compressed public key, the account number and the sequence. The chain decides the key type, so `algo` is not needed. On chains with Ethereum-style keys, such as Injective, `pubkeyTypeUrl` is optional; if you send it, it must be that chain's type.
+In `chainSigners`, send each Cosmos chain's signer with `signerInfo`: the base64 compressed public key, the account number and the sequence. The chain decides the key type, so you don't need `algo`. On chains with Ethereum-style keys, such as Injective, `pubkeyTypeUrl` is optional. If you send it, it has to be that chain's type.
 
-Sign `signDocBytes` with `signDirect` and send the 64-byte signature as base64. Routing assembles the transaction and sets each sequence, including several transactions on one chain.
+Sign `signDocBytes` with `signDirect` and send the 64-byte signature as base64. We assemble the transaction and set each sequence, even when there are several transactions on one chain.
 
-Some Cosmos chains use a different key type than the sender's address, for example Terra, Kava, Secret and Crypto.org. List the wallet's address on each of those in the build's `chainSigners`. Without it, the build fails with 422 `ROUTE_REFUSED` and names the chain.
+Some Cosmos chains, such as Terra, Kava, Secret and Crypto.org, use a different key type from the sender's address. List the wallet's address on each of those in the build's `chainSigners`. If you leave it out, the build fails with 422 `ROUTE_REFUSED` and names the chain.
 
 ## Bitcoin
 
-The prepare payload is the PSBT, base64. The build response has it as hex in `data`. Sign it, finalize it, and send the raw transaction as hex. The routing fee is an output inside the same PSBT, shown in `feeOutput`.
+The prepare payload is the PSBT, base64. In the build response it's hex, in `data`. Sign it, finalize it, and send the raw transaction as hex. The routing fee is an output inside the same PSBT, shown in `feeOutput`.
 
 ## Solana
 
@@ -47,14 +47,14 @@ The payload describes the transaction instead of carrying its bytes. Its `data` 
 - `feePayer`,
 - `estimatedFeeLamports`.
 
-There is no blockhash in it. Build the transaction from it with a recent blockhash, sign it, and send it serialized as base64.
+There's no blockhash in it, so build the transaction with a recent blockhash, sign it, and send it serialized as base64.
 
-Swap steps arrive as a marker instruction addressed to the Jupiter program. Its data is JSON with the swap's parameters (`inputMint`, `outputMint`, `amount`, `slippageBps`, `userPublicKey` and others). Replace it with the transaction from Jupiter's swap API for those parameters before signing. When it has `createDestinationTokenAccount`, the wallet creates that token account.
+Swap steps come through as a marker instruction addressed to the Jupiter program. Its data is JSON with the swap's parameters (`inputMint`, `outputMint`, `amount`, `slippageBps`, `userPublicKey` and others). Before signing, replace it with the transaction Jupiter's swap API gives you for those parameters. If it has `createDestinationTokenAccount`, the wallet creates that token account.
 
 <Warning>
-  Solana swaps that pay SOL to another address, or pay a token to an address that has no account for it yet, are built only for current Aria wallets today. Other callers get 422 `ROUTE_REFUSED` for those routes.
+  For now we only build two kinds of Solana swap for current Aria wallets: ones that pay SOL to another address, and ones that pay a token to an address that has no account for it yet. Everyone else gets 422 `ROUTE_REFUSED` for those routes.
 </Warning>
 
 ## Approvals
 
-When an EVM step spends a token through a contract and the allowance is short, the build adds an approval transaction before the first transaction that spends it. It approves the exact amount the steps spend, never unlimited. If the allowance can't be read, the approval is added anyway. On Ethereum, USDT first gets a reset to zero when its existing allowance is above zero but short, because that token requires it.
+When an EVM step spends a token through a contract and the allowance is short, we add an approval transaction to the build, before the first transaction that spends it. It approves only the exact amount the steps spend. If we can't read the allowance, we add the approval anyway. On Ethereum, when a USDT allowance is above zero but short, it gets reset to zero first, because USDT requires it.

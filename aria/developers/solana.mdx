@@ -5,25 +5,25 @@ description: "Use Aria with Solana through the Wallet Standard or the window.sol
 
 ## Overview
 
-Aria offers Solana two ways:
+You can reach Aria on Solana two ways:
 
-- **Wallet Standard**: Aria registers as **Aria Wallet**, whatever other wallets are installed. The Solana wallet adapter and other Wallet Standard apps list it with the rest.
-- **Provider object**: a Phantom-style provider, always at `window.aria.solana`, and at `window.solana` when no other wallet holds it. It sets `isAria: true`, and also `isPhantom: true` for sites that only look for Phantom.
+- **Wallet Standard**: Aria registers as **Aria Wallet** whatever other wallets your user has installed, so the Solana wallet adapter and other Wallet Standard apps list it with the rest.
+- **Provider object**: a Phantom-style provider. It's always at `window.aria.solana`, and at `window.solana` when no other wallet holds it. It sets `isAria: true`, and `isPhantom: true` as well, for sites that only look for Phantom.
 
-Prefer the Wallet Standard: with Phantom installed, `window.solana` is usually Phantom's. See [Alongside other wallets](/aria/developers/other-wallets).
+Go with the Wallet Standard if you can, because if your user has Phantom installed, `window.solana` is usually Phantom's. [Alongside other wallets](/aria/developers/other-wallets) has more on that.
 
 Aria uses the key at `m/44'/501'/0'/0'`, the path Phantom and Solflare use.
 
 ## Clusters
 
-Aria has RPCs for `solana:mainnet`, `solana:devnet` and `solana:testnet`. A request that names no cluster goes to mainnet. Any other cluster fails with error -32602.
+Aria has RPCs for `solana:mainnet`, `solana:devnet` and `solana:testnet`. If a request doesn't name a cluster, it goes to mainnet. Name any other cluster and it fails with error -32602.
 
-- Wallet Standard inputs carry their own `chain`, such as `solana:devnet`.
-- On the provider, `changeCluster(cluster)` sets the cluster for the page's later requests. `cluster` is `"mainnet"`, `"devnet"` or `"testnet"`, and it resolves to `{ cluster }`.
+- Wallet Standard inputs carry their own `chain`, like `solana:devnet`.
+- On the provider, `changeCluster(cluster)` sets the cluster for every request the page makes after it. `cluster` is `"mainnet"`, `"devnet"` or `"testnet"`, and it resolves to `{ cluster }`.
 
 ## Wallet Standard
 
-Aria's Wallet Standard wallet has these features:
+Aria's Wallet Standard wallet comes with these features:
 
 | Feature | What it does |
 | --- | --- |
@@ -50,7 +50,7 @@ const [{ signedTransaction }] = await aria.features["solana:signTransaction"].si
 });
 ```
 
-Transactions in one `signTransaction` call must all be for the same cluster.
+If you pass several transactions in one `signTransaction` call, they all have to be for the same cluster.
 
 ## Provider
 
@@ -81,7 +81,7 @@ const { signature: messageSignature } = await provider.signMessage(message);
 | `changeCluster(cluster)` | `{ cluster }` |
 | `request({ method, params })` | The same methods by name: `connect`, `disconnect`, `changeCluster`, `signTransaction`, `signAllTransactions`, `signMessage`, `signAndSendTransaction` |
 
-`publicKey` is an object with `toBase58()`, `toString()`, `toBytes()`, `toBuffer()` and `equals()`, not a web3.js `PublicKey`. The provider also has `publicKey` and `isConnected` properties.
+`publicKey` is Aria's own object with `toBase58()`, `toString()`, `toBytes()`, `toBuffer()` and `equals()`. If your code needs a web3.js `PublicKey`, you'll have to make one from it. The provider also has `publicKey` and `isConnected` properties.
 
 ### Events
 
@@ -91,15 +91,15 @@ provider.on("accountChanged", (publicKey) => {});
 provider.on("disconnect", () => {});
 ```
 
-- `connect`: the site connected in this tab or another of its tabs.
-- `accountChanged`: the user switched wallets in Aria.
-- `disconnect`: the site disconnected, or the user removed it from Connected Apps.
+- `connect`: your site connected, in this tab or another of its tabs.
+- `accountChanged`: your user switched wallets in Aria.
+- `disconnect`: your site disconnected, or your user removed it from Connected Apps.
 
 ## Approvals and errors
 
-`connect()` shows the connect screen unless the user already approved your site in this browser session, in any chain family, or turned **Skip connection prompts** on in Aria's Default Behavior. The screen names the cluster. See [Connecting to sites](/aria/connecting-to-sites).
+`connect()` shows your user the connect screen unless they've already approved your site in this browser session, in any chain family, or they've turned **Skip connection prompts** on in Aria's Default Behavior. The screen names the cluster. There's more on that in [Connecting to sites](/aria/connecting-to-sites).
 
-Each signing request needs a connected site and shows a signing screen, with the transaction's instructions and simulated balance changes, unless signing prompts are off for your site.
+Every signing request needs your site to be connected. It shows a signing screen with the transaction's instructions and simulated balance changes, unless signing prompts are off for your site.
 
 | Error | Cause |
 | --- | --- |
