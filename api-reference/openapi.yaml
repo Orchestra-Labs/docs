@@ -1865,9 +1865,6 @@ components:
                 example: cosmos:phoenix-1
               signerAddress:
                 type: string
-        aggregator:
-          type: string
-          description: Optional. We ignore it.
         feeLevel:
           $ref: '#/components/schemas/FeeLevel'
         identityAuth:
