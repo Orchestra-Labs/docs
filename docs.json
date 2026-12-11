@@ -166,17 +166,45 @@
     ]
   },
   "footer": {
+    "socials": {
+      "x": "https://twitter.com/orchestra_labs",
+      "discord": "https://discord.gg/sVjMCguxWj",
+      "telegram": "https://t.me/aria_wallet",
+      "github": "https://github.com/Orchestra-Labs",
+      "website": "https://linktr.ee/OrchestraLabs"
+    },
     "links": [
       {
-        "header": "Orchestra Labs",
+        "header": "PRODUCTS",
         "items": [
           {
-            "label": "Website",
-            "href": "https://orchestralabs.org"
+            "label": "Aria Wallet",
+            "href": "https://aria.orchestralabs.org"
           },
           {
-            "label": "Aria",
-            "href": "https://aria.orchestralabs.org"
+            "label": "Bridge Router",
+            "href": "https://orchestralabs.org/routing"
+          }
+        ]
+      },
+      {
+        "header": "RESOURCES",
+        "items": [
+          {
+            "label": "Brand Kit",
+            "href": "https://www.figma.com/design/RMidyza0EkEnExu0YRw9iJ/Symphony-Brand-Kit?node-id=0-1&t=VJW7ckSbrgKCK5O5-1"
+          },
+          {
+            "label": "Privacy Policy",
+            "href": "https://orchestralabs.org/privacy-policy"
+          },
+          {
+            "label": "Terms of Service",
+            "href": "https://orchestralabs.org/terms"
+          },
+          {
+            "label": "Raffle Rules",
+            "href": "https://orchestralabs.org/raffle-rules"
           }
         ]
       }
@@ -189,5 +217,9 @@
       "chatgpt",
       "claude"
     ]
+  },
+  "appearance": {
+    "default": "dark",
+    "strict": true
   }
 }

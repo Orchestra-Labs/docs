@@ -1,2 +1,8 @@
-/* Hide the footer badge */
-a[href*="utm_campaign=poweredBy"], #powered-by, .powered-by { display: none !important; }
+/* Footer: one block like orchestralabs.org's, no Mintlify badge or bottom row */
+a[href*="utm_campaign=poweredBy"] { display: none !important; }
+#footer > div { padding-top: 50px !important; padding-bottom: 50px !important; gap: 2rem !important; }
+#footer > div > .h-px, #footer > div > div:last-child { display: none !important; }
+#footer > div::after {
+  content: "\00A9  2026 Orchestra Labs, LLC. All rights reserved";
+  display: block; text-align: center; font-size: 0.875rem; color: rgb(255 255 255 / 0.5);
+}
