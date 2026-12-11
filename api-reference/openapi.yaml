@@ -3,13 +3,11 @@ info:
   title: Orchestra Labs Routing API
   version: 2.17.19
   description: >
-    Cross-chain routes between Bitcoin, Ethereum and other EVM chains, Solana and Cosmos chains.
+    Cross-chain routes between Ethereum and other EVM chains, Solana, Bitcoin and Cosmos chains.
     We quote and build the transactions, and your user's wallet signs them.
 servers:
   - url: https://api.bridge.orchestralabs.org/api/v1
     description: Production
-  - url: https://bridge.orchestralabs.org/api/v1
-    description: Production (current address, also works)
 tags:
   - name: Routes
     description: Find and refresh routes.
@@ -281,10 +279,10 @@ paths:
       summary: Prepare signing payloads
       description: >
         After `/transaction/build`, send the signer for each chain the route signs on, and you get back
-        exactly what to sign, one payload per transaction in order. For Cosmos, include the signer's public
-        key, account number and sequence, and sign `signDocBytes` with `signDirect`. For EVM, the payload is
-        the complete transaction (chain ID, nonce, fees, gas) as base64 JSON, priced at `feeLevel`. For
-        Solana, it's base64 JSON describing the instructions. For Bitcoin, it's the PSBT as base64. Send the
+        exactly what to sign, one payload per transaction in order. For EVM, the payload is the complete
+        transaction (chain ID, nonce, fees, gas) as base64 JSON, priced at `feeLevel`. For Solana, it's base64
+        JSON describing the instructions. For Bitcoin, it's the PSBT as base64. For Cosmos, include the
+        signer's public key, account number and sequence, and sign `signDocBytes` with `signDirect`. Send the
         results to `/transaction/submit-signatures` with the returned `nonce` before `expiresAt` (30 minutes).
       operationId: prepareSignDocs
       requestBody:
@@ -364,7 +362,7 @@ paths:
       summary: Submit signatures
       description: >
         The second half of the `/transaction/prepare` flow. For Cosmos, we assemble each transaction from
-        the prepared sign doc and your signature. For other chains, send the fully signed transaction in
+        the prepared sign doc and your signature. For the other chains, send the fully signed transaction in
         `signature`, in the same order as the sign docs. Then we broadcast. It works like
         `/transaction/submit`, `Idempotency-Key` included.
       operationId: submitSignatures
@@ -633,13 +631,10 @@ paths:
   /transaction/status:
     post:
       tags: [Tracking]
-      summary: Check a transaction or bridge order
+      summary: Check a Cosmos transaction
       description: >
-        There are four kinds of lookup, and the body picks which one you get. A Cosmos transaction by `txHash` and `chainId` (other chains
-        answer `unknown`). Several Cosmos transactions at once with `transactions`. A solver order with
-        `protocol` set to `relay` (`requestId`) or `near-intents` (`depositAddress`), as given in a built
-        transaction's `bridgeOrder`. A Peggy transfer with `protocol` `peggy`, `txHash` and `chainId`.
-        Transaction hashes here are 64 hex characters without a `0x` prefix, except for Peggy, which accepts either.
+        Look up a Cosmos transaction by `txHash` and `chainId`, or several at once with `transactions`.
+        Other chains answer `unknown`. Hashes are 64 hex characters without a `0x` prefix.
       operationId: getTransactionStatus
       requestBody:
         required: true
@@ -649,69 +644,13 @@ paths:
               $ref: '#/components/schemas/StatusRequest'
       responses:
         '200':
-          description: >
-            For a single transaction, the status fields at the top level. For `transactions`, a list. For a
-            bridge order, the bridge's own status under `bridge`.
+          description: For a single transaction, the status fields at the top level. For `transactions`, a list.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/StatusResponse'
         '400':
-          description: A missing or malformed hash, chain, request id or deposit address.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/SimpleError'
-        '502':
-          description: We couldn't read the bridge's status service.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/SimpleError'
-
-  /near-intents/status/{depositAddress}:
-    get:
-      tags: [Tracking]
-      summary: Get a NEAR Intents order
-      description: >
-        The NEAR Intents 1Click record for the deposit address of a NEAR Intents step (the built transaction's
-        `bridgeOrder.depositAddress`): its status, the quote and the swap details. The quote's `deadline` is
-        when refunds start.
-      operationId: getNearIntentsStatus
-      parameters:
-        - name: depositAddress
-          in: path
-          required: true
-          schema:
-            type: string
-            pattern: '^[0-9A-Za-z]{20,90}$'
-      responses:
-        '200':
-          description: The 1Click record.
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [success, record]
-                properties:
-                  success:
-                    type: boolean
-                  record:
-                    $ref: '#/components/schemas/NearIntentsRecord'
-        '400':
-          description: depositAddress isn't 20 to 90 letters and digits.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/SimpleError'
-        '404':
-          description: 1Click has no record of this deposit address.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/SimpleError'
-        '502':
-          description: 1Click failed, timed out (4 seconds) or returned no status.
+          description: A missing or malformed hash or chain.
           content:
             application/json:
               schema:
@@ -1035,61 +974,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/HealthResponse'
 
-  /health/ready:
-    get:
-      tags: [Health]
-      summary: Readiness
-      operationId: getReadiness
-      responses:
-        '200':
-          description: Ready to route.
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  ready:
-                    type: boolean
-                    example: true
-                  timestamp:
-                    type: string
-                    format: date-time
-        '503':
-          description: Not ready yet.
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  ready:
-                    type: boolean
-                    example: false
-                  timestamp:
-                    type: string
-                    format: date-time
-                  error:
-                    type: string
-
-  /health/live:
-    get:
-      tags: [Health]
-      summary: Liveness
-      operationId: getLiveness
-      responses:
-        '200':
-          description: The process is answering.
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  alive:
-                    type: boolean
-                    example: true
-                  timestamp:
-                    type: string
-                    format: date-time
-
 components:
   parameters:
     QuoteId:
@@ -1113,8 +997,8 @@ components:
       required: false
       description: >
         Any unique string, such as a UUID. A repeat with the same key gets the first 200 response back for
-        60 minutes. Keys aren't scoped to a route or address, so don't reuse one. Each server instance keeps
-        its own.
+        60 minutes. Keys aren't scoped to a route or address, so don't reuse one. Replays are kept per
+        instance, but a route is broadcast once across all instances.
       schema:
         type: string
     IdentityAuthHeader:
@@ -1322,12 +1206,8 @@ components:
       enum: [low, average, high]
       default: average
       description: >
-        How we price gas on the transactions we build. EVM: the priority fee at the 20th, 40th or
-        60th percentile of recent blocks, and the base fee times 1.1, 1.25 or 1.5. Cosmos fee-market chains:
-        the live gas price times 1.1, 1.2 or 1.3 (Osmosis: its base fee times 1, 1.2 or 1.5). Other Cosmos
-        chains: the chain's own low, average or high gas price. Solana swaps:
-        Jupiter's compute-unit price at its medium, high or very high level. We refuse any other value
-        with 400 `INVALID_FEE_LEVEL`.
+        How much we pay for gas on the transactions we build. Send the same level on the find, build and
+        prepare calls for one route. We refuse any other value with 400 `INVALID_FEE_LEVEL`.
 
     SimpleError:
       type: object
@@ -1379,7 +1259,11 @@ components:
       properties:
         fromChain:
           type: string
-          description: Source chain as a CAIP-2 ID (`eip155:1`, `cosmos:osmosis-1`) or a chain ID such as `osmosis-1`, `1`, `bitcoin-mainnet` or `solana-mainnet`. The short names `bitcoin` and `solana` also work.
+          description: >
+            Source chain as a CAIP-2 ID (`eip155:1`, `solana:solana-mainnet`, `bip122:bitcoin-mainnet`,
+            `cosmos:osmosis-1`) or a chain ID such as `1`, `solana-mainnet`, `bitcoin-mainnet` or `osmosis-1`.
+            The short names `solana` and `bitcoin` also work. A plain number always means an EVM chain. See
+            Supported chains and tokens.
           example: eip155:1
         toChain:
           type: string
@@ -1409,7 +1293,7 @@ components:
           description: Same as recipientAddress, used when recipientAddress is absent.
         slippageTolerance:
           type: number
-          description: Percent (1.0 means 1%). At least 0.1. The ceiling depends on the route's steps, and it's at most 20.
+          description: Percent (1.0 means 1%). From 0.1 to 20.
           default: 1.0
         minimumReceived:
           type: string
@@ -1431,15 +1315,15 @@ components:
           type: object
           description: >
             Your user's own address per chain kind. With it, we read gas on the route's other signing chains
-            at quote time, the same as the build does. Keys are `cosmos`, `eip155`, `solana`, `bip122`.
+            at quote time, the same as the build does. Keys are `eip155`, `solana`, `bip122`, `cosmos`.
           properties:
-            cosmos:
-              type: string
             eip155:
               type: string
             solana:
               type: string
             bip122:
+              type: string
+            cosmos:
               type: string
         chainSigners:
           type: array
@@ -1476,7 +1360,7 @@ components:
       properties:
         namespace:
           type: string
-          enum: [cosmos, eip155, solana, bip122]
+          enum: [eip155, solana, bip122, cosmos]
         reference:
           type: string
           description: The chain ID within its namespace.
@@ -1491,7 +1375,7 @@ components:
           $ref: '#/components/schemas/ChainIdentifier'
         address:
           type: string
-          description: Contract address (EVM), denom (Cosmos), mint (Solana).
+          description: Contract address (EVM), mint (Solana), denom (Cosmos).
         symbol:
           type: string
         decimals:
@@ -1912,24 +1796,9 @@ components:
           properties:
             queryTimeMs:
               type: number
-            aggregatorsQueried:
-              type: array
-              description: Always empty. We don't use any outside routing service.
-              items:
-                type: string
-            aggregatorResponses:
-              type: object
-              description: Always empty.
-            graphLastBuilt:
-              type: string
-              format: date-time
             degradedProviders:
               type: array
               description: Bridges or swap venues that were unavailable when we built the graph, so some routes may be missing.
-              items:
-                type: string
-            unavailableModules:
-              type: array
               items:
                 type: string
         fromChain:
@@ -1972,13 +1841,13 @@ components:
           type: object
           description: Your user's own address per chain kind, for steps that start or land outside the source chain's kind.
           properties:
-            cosmos:
-              type: string
             eip155:
               type: string
             solana:
               type: string
             bip122:
+              type: string
+            cosmos:
               type: string
         chainSigners:
           type: array
@@ -2017,8 +1886,8 @@ components:
         data:
           type: string
           description: >
-            EVM: calldata. Bitcoin: the PSBT, hex. Solana: base64 of a JSON description of the instructions,
-            fee payer and recent blockhash.
+            EVM: calldata. Solana: base64 of a JSON description of the instructions, fee payer and estimated
+            fee, with no blockhash. Bitcoin: the PSBT, hex.
         value:
           type: string
         gasLimit:
@@ -2078,7 +1947,7 @@ components:
               type: string
         bridgeOrder:
           type: object
-          description: A solver order this transaction pays into. Track it with `/transaction/status`.
+          description: A solver order this transaction pays into. Route progress follows it.
           properties:
             protocol:
               type: string
@@ -2344,8 +2213,8 @@ components:
               signDocBytes:
                 type: string
                 description: >
-                  Base64. Cosmos: the SignDoc to sign with signDirect. EVM and Solana: JSON of the transaction
-                  to sign. Bitcoin: the PSBT.
+                  Base64. EVM and Solana: JSON of the transaction to sign. Bitcoin: the PSBT. Cosmos: the SignDoc
+                  to sign with signDirect.
               bodyBytes:
                 type: string
               authInfoBytes:
@@ -2384,7 +2253,7 @@ components:
                 type: string
               signedTxBytes:
                 type: string
-                description: Cosmos base64, EVM 0x hex, Solana base64, Bitcoin raw transaction hex.
+                description: EVM 0x hex, Solana base64, Bitcoin raw transaction hex, Cosmos base64.
               isFeeTransaction:
                 type: boolean
                 description: Ignored. We already know which transaction pays the fee.
@@ -2414,8 +2283,8 @@ components:
               signature:
                 type: string
                 description: >
-                  Cosmos: base64 of the 64-byte signature. Other chains: the signed transaction (EVM 0x hex,
-                  Solana base64, Bitcoin raw transaction hex).
+                  EVM, Solana and Bitcoin: the signed transaction (EVM 0x hex, Solana base64, Bitcoin raw
+                  transaction hex). Cosmos: base64 of the 64-byte signature.
               isFeeTransaction:
                 type: boolean
 
@@ -2702,7 +2571,7 @@ components:
       properties:
         txHash:
           type: string
-          description: 64 hex characters, no 0x prefix (Peggy accepts either).
+          description: 64 hex characters, no 0x prefix.
         chainId:
           type: string
         transactions:
@@ -2715,16 +2584,6 @@ components:
                 type: string
               chainId:
                 type: string
-        protocol:
-          type: string
-          enum: [relay, near-intents, peggy]
-        requestId:
-          type: string
-          description: Relay. 0x and 64 hex characters.
-        depositAddress:
-          type: string
-          pattern: '^[0-9A-Za-z]{20,90}$'
-          description: NEAR Intents.
 
     TxStatus:
       type: object
@@ -2777,103 +2636,6 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/TxStatus'
-        protocol:
-          type: string
-        requestId:
-          type: string
-        depositAddress:
-          type: string
-        bridge:
-          type: object
-          additionalProperties: true
-          description: The bridge's own status for the order or transfer.
-
-    NearIntentsRecord:
-      type: object
-      properties:
-        status:
-          type: string
-          enum: [KNOWN_DEPOSIT_TX, PENDING_DEPOSIT, INCOMPLETE_DEPOSIT, PROCESSING, SUCCESS, REFUNDED, FAILED]
-        updatedAt:
-          type: string
-          format: date-time
-        quoteResponse:
-          type: object
-          properties:
-            quoteRequest:
-              type: object
-              properties:
-                swapType:
-                  type: string
-                originAsset:
-                  type: string
-                destinationAsset:
-                  type: string
-                amount:
-                  type: string
-                refundTo:
-                  type: string
-                refundType:
-                  type: string
-                recipient:
-                  type: string
-                recipientType:
-                  type: string
-                deadline:
-                  type: string
-                  format: date-time
-            quote:
-              type: object
-              properties:
-                depositAddress:
-                  type: string
-                depositMemo:
-                  type: string
-                amountIn:
-                  type: string
-                amountOut:
-                  type: string
-                minAmountOut:
-                  type: string
-                deadline:
-                  type: string
-                  format: date-time
-        swapDetails:
-          type: object
-          properties:
-            depositedAmount:
-              type: string
-              nullable: true
-            amountIn:
-              type: string
-              nullable: true
-            amountOut:
-              type: string
-              nullable: true
-            refundedAmount:
-              type: string
-              nullable: true
-            refundReason:
-              type: string
-              nullable: true
-            originChainTxHashes:
-              type: array
-              items:
-                type: object
-                properties:
-                  hash:
-                    type: string
-                  explorerUrl:
-                    type: string
-            destinationChainTxHashes:
-              type: array
-              items:
-                type: object
-                properties:
-                  hash:
-                    type: string
-                  explorerUrl:
-                    type: string
 
     StrandedRoute:
       type: object
@@ -2990,7 +2752,7 @@ components:
           type: string
         family:
           type: string
-          enum: [evm, cosmos, solana, bitcoin]
+          enum: [evm, solana, bitcoin, cosmos]
         address:
           type: string
         signature:

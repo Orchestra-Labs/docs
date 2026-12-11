@@ -1,6 +1,6 @@
 ---
 title: "Routes and ranking"
-description: "How we find routes, how we order them, and how long a quote lasts."
+description: "How we find routes and how we order them."
 ---
 
 ## What a route is
@@ -11,25 +11,16 @@ We build routes ourselves from a graph of chains, tokens, bridges and swap venue
 
 ## How routes are ranked
 
-The default mode is `cost`, and we sort routes in this order:
+Routes come back ranked, best first:
 
-1. Paths that failed the last time they were tried go below the rest.
-2. Routes where every step has a live quote go above routes with a step priced from market rates instead (`unquotedSteps`).
-3. Within each group:
-   - in send mode (`fromAmount`), by the quoted output less the gas on every chain the route touches, priced in the output token.
-   - in receive mode (`toAmount`), by the least your user spends: the input plus the gas on every chain, priced in the input token.
+- in send mode (`fromAmount`), by what arrives less the gas on every chain the route touches, priced in the output token.
+- in receive mode (`toAmount`), by the least your user spends: the input plus the gas on every chain, priced in the input token.
 
 We don't subtract slippage tolerance. It's only a ceiling on what your user can lose, and we don't count it as an expected loss.
 
-## Ties
-
-Routes within 0.25% of the best count as a tie. The tie goes to the path that worked last time, then to a route with `exactOutput` true, then to the one with fewer steps, then to the faster one.
-
-In `cost` mode with `fromAmount`, we also drop detours. A detour is a route that another fully quoted route matches or beats in fewer steps.
-
-## Speed mode
-
 If you'd rather get the faster routes first, send `"optimizationMode": "speed"`. The output and gas ranking above doesn't apply in this mode.
+
+`feeLevel` picks `low`, `average` or `high` gas pricing, and so how much gas each route sets aside. See [Request options and limits](/routing/reference/limits#fee-level).
 
 ## Gas checks
 
@@ -39,30 +30,6 @@ If the wallet can't pay for a route's later signings and we can't supply the gas
 
 **Gas top-ups.** On routes that start on Osmosis and move funds over IBC to another Cosmos chain, we can buy that chain's gas token with a slice of what your user sends and deliver it in the first transaction. You'll see these in the route's `gasTopUps`, and as a `Gas Top-Up` line in a step's `feeCosts`. The slice comes out of the amount, same as the fees.
 
-## Fee level
+## Quotes expire
 
-`feeLevel` (`low`, `average` or `high`, default `average`) sets how we price gas on the transactions we build, and so how much gas each route sets aside. On EVM chains it moves the priority fee percentile and the base fee multiplier. On Cosmos chains it scales the live gas price, or picks the chain's low, average or high price. On Solana it sets the priority level of Jupiter swaps.
-
-## How long a quote lasts
-
-Every route has an `expiresAt`. Build it before then, or you'll have to find routes again.
-
-| Route | Quote lasts |
-| --- | --- |
-| Simple, no bridge | 2 minutes |
-| With a bridge step | 5 minutes |
-| 4 or more steps | 10 minutes |
-
-Don't compare `expiresAt` with your own clock. Use the response's `serverTimestamp`.
-
-## Slippage and hops
-
-`slippageTolerance` is a percent, and it defaults to 1. We refuse anything below 0.1 or above 20. Each route also gets its own ceiling from its steps: 3 for each swap, 1.5 for each bridge and 0.1 for each IBC transfer, added up. If your tolerance is above that, we still accept it and put a `slippageWarning` on the route. `minimumToAmount` on each route is the least that arrives within the tolerance.
-
-`maxHops` limits the number of steps. It defaults to 5 and can go up to 20. We ignore anything outside that range.
-
-## Naming chains and tokens
-
-Chains are CAIP-2 IDs such as `eip155:1` and `cosmos:osmosis-1`, or plain chain IDs such as `osmosis-1`. For Bitcoin and Solana, `bitcoin` and `solana` work too.
-
-A token can be a string: a contract address, a denom, a symbol or a CoinGecko ID. If a string matches several tokens, we work out which one it means. To name a token exactly, send an object with its `denom` and `chainId`.
+A route is a quote, and prices move, so every route has an `expiresAt`. Build it before then, or you'll have to find routes again. [Request options and limits](/routing/reference/limits#how-long-a-quote-lasts) has how long each kind of route lasts, along with the slippage and hop limits.

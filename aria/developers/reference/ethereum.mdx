@@ -1,0 +1,50 @@
+---
+title: "window.ethereum"
+description: "Every method and event on Aria's EIP-1193 provider."
+---
+
+Aria's EIP-1193 provider. Find it through EIP-6963 (rdns `org.orchestralabs.aria`), or at `window.aria.ethereum`. It's at `window.ethereum` only when no other wallet holds it. [EVM chains](/aria/developers/evm-chains) shows how to use it.
+
+## Methods
+
+| Method | What it does |
+| --- | --- |
+| `eth_requestAccounts` | Connects the site and returns `[address]` |
+| `eth_accounts` | The site's accounts: empty until it connects in this browser session, or while the wallet is locked |
+| `wallet_requestPermissions` | EIP-2255: connects the site for `eth_accounts`, the only permission Aria grants |
+| `wallet_getPermissions` | EIP-2255: the site's `eth_accounts` permission, or an empty list |
+| `wallet_revokePermissions` | EIP-2255: revoking `eth_accounts` disconnects the site, as removing it in Connected Apps does |
+| `eth_chainId` | The site's current chain ID, in hex |
+| `net_version` | The site's current chain ID as a decimal string |
+| `eth_sendTransaction` | Signs and sends a transaction, and returns the hash |
+| `eth_signTransaction` | Signs a transaction without sending it, and returns the signed transaction |
+| `personal_sign` | Signs a message. `params` is `[message, address]`. A `0x` hex message is signed as the bytes it encodes. |
+| `eth_signTypedData_v4` | Signs EIP-712 typed data. `params` is `[address, typedData]`, where `typedData` is a JSON string or an object. |
+| `wallet_switchEthereumChain` | Switches the site to another chain |
+| `wallet_addEthereumChain` | Adds a chain Aria doesn't know |
+
+Read-only calls go through Aria to the chain's RPC: `eth_blockNumber`, `eth_getBalance`, `eth_getCode`, `eth_getStorageAt`, `eth_getTransactionCount`, `eth_getBlockByNumber`, `eth_getBlockByHash`, `eth_getTransactionByHash`, `eth_getTransactionReceipt`, `eth_call`, `eth_estimateGas`, `eth_gasPrice`, `eth_feeHistory` and `eth_maxPriorityFeePerGas`.
+
+Anything else fails with -32601, and that includes `eth_sign`, `eth_signTypedData` and `eth_signTypedData_v3`.
+
+The legacy `enable()`, `send(method, params)` and `sendAsync(payload, callback)` are there too, with the properties `chainId`, `networkVersion`, `selectedAddress` and `isConnected()`.
+
+## Properties
+
+| Property | Value |
+| --- | --- |
+| `isAria` | `true` |
+| `isMetaMask` | `true`, for dApps that only look for MetaMask |
+
+## Events
+
+| Event | When |
+| --- | --- |
+| `connect` | The provider first learns this site's chain, with `{ chainId }` |
+| `chainChanged` | Your site switches chains with `wallet_switchEthereumChain`, in the tab that asked |
+| `accountsChanged` | Your site connects (in each of its open tabs), your users switch wallets in Aria, or they remove your site (an empty list) |
+| `disconnect` | A request fails because Aria was reloaded or removed (code `4900`) |
+
+## Errors
+
+[Errors](/aria/developers/reference/errors#evm) lists the codes this provider returns.

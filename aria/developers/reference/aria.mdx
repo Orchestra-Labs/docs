@@ -1,27 +1,26 @@
 ---
-title: "API reference"
+title: "window.aria"
 description: "Every method on the window.aria provider, with parameters, return values and types."
 ---
 
 ## Overview
 
-Aria puts its Cosmos API on `window.aria`, and on `window.keplr` too when no other wallet holds it (see [Alongside other wallets](/aria/developers/other-wallets)). `window.aria` also carries the providers for the other chain families:
+Aria puts its Cosmos API on `window.aria`, and on `window.keplr` too when no other wallet holds it (see [Alongside other wallets](/aria/developers/other-wallets)). [Cosmos](/aria/developers/cosmos) shows how to use it. `window.aria` also carries the providers for the other chain families:
 
 | Property | What it is |
 | --- | --- |
-| `window.aria.ethereum` | The EIP-1193 provider. See [EVM chains](/aria/developers/evm-chains). |
-| `window.aria.solana` | The Solana provider. See [Solana](/aria/developers/solana). |
-| `window.aria.bitcoin` | The Bitcoin provider. See [Bitcoin](/aria/developers/bitcoin). |
-| `window.aria.version` | `"1.0.0"` |
+| `window.aria.ethereum` | The EIP-1193 provider. See [window.ethereum](/aria/developers/reference/ethereum). |
+| `window.aria.solana` | The Solana provider. See [window.solana](/aria/developers/reference/solana). |
+| `window.aria.bitcoin` | The Bitcoin provider. See [window.bitcoin](/aria/developers/reference/bitcoin). |
 | `window.aria.mode` | `"extension"` |
 
-Every call resolves or rejects within 3 minutes on the page, and if your user leaves an approval screen open, it closes after 2 minutes. More on that in [Error handling](/aria/developers/integration#error-handling).
+Every call resolves or rejects within 3 minutes on the page, and if your users leave an approval screen open, it closes after 2 minutes. [Errors](/aria/developers/reference/errors#cosmos) has the messages.
 
 ## Connection
 
 ### enable(chainIds)
 
-Asks your user to connect your site. `chainIds` is a chain ID or an array of them. They'll see the connect screen unless your site's already approved in this browser session, in any chain family, or connection prompts are off for it. It doesn't check that the chains exist.
+Asks your users to connect your site. `chainIds` is a chain ID or an array of them. They'll see the connect screen unless your site's already approved in this browser session, in any chain family, or connection prompts are off for it. It doesn't check that the chains exist.
 
 **Returns:** `Promise<void>` once the site is approved.
 
@@ -32,7 +31,7 @@ await window.aria.enable(["cosmoshub-4", "osmosis-1"]);
 
 ### getKey(chainId)
 
-Gets your user's key for a chain in Aria's registry, or for one your site added with `addChain()`. If your site isn't approved yet, it asks them to connect, the same as `enable()`.
+Gets your users' key for a chain in Aria's registry, or for one your site added with `addChain()`. If your site isn't approved yet, it asks them to connect, the same as `enable()`.
 
 **Returns:** `Promise<AriaKey>`
 
@@ -50,7 +49,7 @@ const key = await window.aria.getKey("cosmoshub-4");
 
 ### disconnect()
 
-Clears your site's Cosmos approval for the current browser session. A site can only disconnect itself, because Aria gets the origin from the browser and the page has no say in it. Your site stays in your user's Connected Apps until they remove it there, and while it's still listed, it can keep signing.
+Clears your site's Cosmos approval for the current browser session. A site can only disconnect itself, because Aria gets the origin from the browser and the page has no say in it. Your site stays in your users' Connected Apps until they remove it there, and while it's still listed, it can keep signing.
 
 **Returns:** `Promise<void>`
 
@@ -158,7 +157,7 @@ These hand you signer objects for CosmJS. Every sign call on them goes through t
 | `getOfflineSignerOnlyAmino(chainId)` | the signer | `getAccounts()`, `signAmino()` |
 | `getOfflineSignerAuto(chainId)` | a promise of the signer | Amino only when the active wallet is a Ledger, otherwise both |
 
-`getAccounts()` resolves to `[{ address, algo, pubkey }]`. It calls `getKey()`, so if your site isn't approved yet, it asks your user to connect.
+`getAccounts()` resolves to `[{ address, algo, pubkey }]`. It calls `getKey()`, so if your site isn't approved yet, it asks your users to connect.
 
 ```javascript
 import { SigningStargateClient } from "@cosmjs/stargate";
@@ -167,13 +166,13 @@ const signer = window.aria.getOfflineSigner("cosmoshub-4");
 const client = await SigningStargateClient.connectWithSigner("https://rpc.cosmos.network", signer);
 ```
 
-There's more in [Using CosmJS](/aria/developers/cosmjs).
+There's more in [Cosmos](/aria/developers/cosmos#cosmjs).
 
 ## Chains and tokens
 
 ### addChain(chainInfo)
 
-Adds a Cosmos chain that isn't in Aria's registry, and only your site gets it. Call `enable()` first. [Adding chains](/aria/developers/adding-chains) walks through it.
+Adds a Cosmos chain that isn't in Aria's registry, and only your site gets it. Call `enable()` first. [Adding a chain](/aria/developers/cosmos#adding-a-chain) walks through it.
 
 **Returns:** `Promise<void>`
 
@@ -186,20 +185,20 @@ Records a token contract for a chain. `suggestCW20Token(chainId, contractAddress
 **Returns:** `Promise<void>`
 
 <Note>
-  Aria saves the suggestion without showing your user a screen. The wallet doesn't display suggested tokens yet, though, so the token won't show up in their token list.
+  Aria saves the suggestion without showing your users a screen. The wallet doesn't display suggested tokens yet, though, so the token won't show up in their token list.
 </Note>
 
 ## Events
 
 ### on(type, listener) / off(type, listener)
 
-Adds or removes a listener for account changes. `type` is `"keplr_keystorechange"`, `"aria_keystorechange"` or `"aria_keystore_change"`, and Aria ignores any other name. You'll find them in use under [Account change events](/aria/developers/integration#account-change-events).
+Adds or removes a listener for account changes. `type` is `"keplr_keystorechange"`, `"aria_keystorechange"` or `"aria_keystore_change"`, and Aria ignores any other name. You'll find them in use under [Account changes](/aria/developers/cosmos#account-changes).
 
 ## Opening the wallet
 
 ### connect(uri)
 
-Opens Aria's WalletConnect pairing screen with a `wc:` URI filled in. It resolves right away, before your user has approved anything. [WalletConnect](/aria/developers/walletconnect) covers the pairing.
+Opens Aria's WalletConnect pairing screen with a `wc:` URI filled in. It resolves right away, before your users have approved anything. [WalletConnect](/aria/developers/walletconnect) covers the pairing.
 
 **Returns:** `Promise<void>`
 
@@ -268,7 +267,6 @@ interface SuggestChainInfo {
 }
 
 interface InjectedAria {
-  version: string;
   mode: "extension";
 
   enable(chainIds: string | string[]): Promise<void>;

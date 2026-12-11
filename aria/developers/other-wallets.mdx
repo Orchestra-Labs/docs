@@ -10,22 +10,22 @@ Aria speaks the same interfaces the common wallets do, so if your site was built
 | Chain family | Interface | Sites built for |
 | --- | --- | --- |
 | EVM | EIP-1193 provider, found through EIP-6963 | MetaMask and other Ethereum wallets |
-| Cosmos | Keplr's provider API (`enable`, `getKey`, `signDirect`, `signAmino`, `sendTx`, offline signers) | Keplr |
 | Solana | Wallet Standard, plus a `window.solana` provider | Phantom and the Solana wallet adapter |
 | Bitcoin | A WBIP004 entry in `window.btc_providers`, plus `window.bitcoin` | Sites that list WBIP004 providers |
+| Cosmos | Keplr's provider API (`enable`, `getKey`, `signDirect`, `signAmino`, `sendTx`, offline signers) | Keplr |
 
 They're open standards, and they're what lets any wallet work with any site. Aria isn't affiliated with MetaMask, Keplr or Phantom. We only use their names here to say which sites Aria works with.
 
 ## How a site finds Aria
 
-When your user has several wallets installed, each one announces itself and the site lists them all. Aria announces itself the same way, whatever else is installed:
+When your users have several wallets installed, each one announces itself and the site lists them all. Aria announces itself the same way, whatever else is installed:
 
 - **EVM**: an EIP-6963 announcement as **Aria Wallet**, rdns `org.orchestralabs.aria`.
 - **Solana**: a Wallet Standard registration as **Aria Wallet**.
 - **Bitcoin**: a WBIP004 entry in `window.btc_providers`, with `id: "aria"` and the name **Aria Wallet**.
 - **Cosmos**: `window.aria`, which is always Aria.
 
-If your site uses these, Aria shows up in its wallet list next to MetaMask, Keplr, Trust and the rest, and your user picks one.
+If your site uses these, Aria shows up in its wallet list next to MetaMask, Phantom, Keplr and the rest, and your users pick one.
 
 ```javascript
 // EVM: pick Aria from the EIP-6963 announcements
@@ -50,9 +50,9 @@ Older sites read a single global like `window.ethereum` or `window.keplr`, and o
 | `window.aria` | Always Aria |
 | `window.aria.ethereum`, `window.aria.solana`, `window.aria.bitcoin` | Always Aria's EVM, Solana and Bitcoin providers |
 | `window.ethereum` | Aria only if no other EVM wallet holds it |
-| `window.keplr` | Aria only if Keplr or another Cosmos wallet doesn't hold it |
 | `window.solana` | Aria only if no other Solana wallet holds it |
 | `window.bitcoin` | Aria only if no other Bitcoin wallet holds it |
+| `window.keplr` | Aria only if Keplr or another Cosmos wallet doesn't hold it |
 
 So if your site only reads `window.ethereum` or `window.keplr`, it gets whichever wallet holds it. If you want to be sure you're reaching Aria, use EIP-6963 or the Wallet Standard, or `window.aria`.
 
@@ -67,8 +67,4 @@ const keplrIsAria = Boolean(window.aria) && window.keplr === window.aria;
   Some sites only offer a connect button to providers that say they're MetaMask or Phantom. That's why Aria's EVM provider sets `isMetaMask: true` and its Solana provider sets `isPhantom: true`, as well as `isAria: true`. When you need to know which wallet you've got, check `isAria` first.
 </Note>
 
-## For users with several wallets
-
-- On a site with a wallet list, choose **Aria Wallet**.
-- On a site with a single **Connect** button, the site uses whichever wallet holds `window.ethereum` or `window.keplr`, which is usually the one that loaded first. If you want Aria there, turn the other wallet off in `chrome://extensions` while you're on that site.
-- Every wallet keeps its own list of connected sites, so connecting Aria doesn't change anything you approved in another wallet.
+Your users can pick Aria on a site with a single connect button too. [Connecting to sites](/aria/connecting-to-sites#if-you-use-other-wallets-too) tells them how.

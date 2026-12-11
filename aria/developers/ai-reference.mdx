@@ -1,0 +1,177 @@
+---
+title: "Aria AI reference"
+description: "The Aria AI methods over WalletConnect: parameters, responses, the tool loop and its limits."
+---
+
+Four methods on the `cosmos` namespace of a WalletConnect session with the Aria extension. [Aria AI for dApps](/aria/developers/ai-for-dapps) shows how to use them.
+
+| Method | What it does | Screen |
+| --- | --- | --- |
+| `aria_aiCapabilities` | Returns the version, methods and limits | None |
+| `aria_aiPrompt` | Opens Aria AI with your prompt, or runs it with your tools | Approval screen |
+| `aria_aiRegisterTools` | Registers or replaces your app's tools | Once per set of tools |
+| `aria_aiToolResult` | Answers the AI's tool calls | None |
+
+## aria_aiCapabilities
+
+Answers right away without a screen, since it doesn't say anything about your users. When they approve the connection, Aria tells them your app can ask Aria AI and that every request needs their approval.
+
+```javascript
+// Request
+{ "method": "aria_aiCapabilities", "params": {} }
+
+// Response: static facts, nothing about your user
+{
+  "version": 2,
+  "wallet": "Aria",
+  "platform": "extension",
+  "methods": ["aria_aiPrompt", "aria_aiCapabilities", "aria_aiRegisterTools", "aria_aiToolResult"],
+  "limits": {
+    "promptMaxLength": 500, "contextMaxLength": 2000,
+    "maxTools": 16, "toolNamePattern": "^[a-z][a-z0-9_]{0,47}$", "reservedToolNames": ["web_search"],
+    "toolDescriptionMaxLength": 300, "toolSchemaMaxLength": 4000, "toolSchemaMaxDepth": 5,
+    "maxToolRounds": 5, "toolResultMaxLength": 4000, "toolResultWaitSeconds": 300,
+    "maxAttachments": 3, "attachmentNameMaxLength": 100,
+    "textAttachmentMaxLength": 20000, "audioAttachmentMaxBytes": 500000,
+    "textAttachmentTypes": ["text/plain", "text/markdown", "text/csv", "application/json"],
+    "audioAttachmentTypes": ["audio/webm", "audio/ogg", "audio/mpeg", "audio/mp4", "audio/wav"]
+  }
+}
+```
+
+## aria_aiPrompt
+
+Your users see your app's name, URL, domain check, prompt and context, each labeled as written by your app. If they approve and your app has no tools, the chat opens with the prompt in the input box. With tools, the prompt goes to the AI as shown and the answer waits for it.
+
+{/* SCREENSHOT: Aria AI request, the approval screen for a dApp's aria_aiPrompt showing the app name, URL, domain check, prompt and context */}
+
+```javascript
+// Request: params is an object, or a one-element array of it
+{
+  "method": "aria_aiPrompt",
+  "params": {
+    "prompt": "Stake 10 OSMO with Chorus One",
+    "context": "{\"validator\":\"osmovaloper1...\"}",
+    "attachments": [
+      { "name": "notes.txt", "type": "text/plain", "text": "..." },
+      { "name": "clip.webm", "type": "audio/webm", "data": "GkXf..." }
+    ]
+  }
+}
+
+// Response with no tools: Aria's chat is open with your prompt in it
+{ "opened": true }
+
+// Response with tools: the first step of the loop
+{ "opened": true, "promptId": "…", "status": "toolCalls", "toolCalls": [ … ] }
+```
+
+| Field | Type | Rules |
+| --- | --- | --- |
+| `prompt` | string | Required, 1 to 500 characters after trimming |
+| `context` | string | Optional, up to 2,000 characters. Send structured data as a JSON string. |
+| `attachments` | array | Optional, up to 3 files |
+
+Control characters other than newlines and tabs get removed before the limits are checked. Aria never sends balances or transaction results back to your dApp, and it only sends the AI's reply when your app has tools and your users allow it. Watch the chain for the outcome.
+
+### Attachments
+
+- Text (`text/plain`, `text/markdown`, `text/csv`, `application/json`) goes in `text`, up to 20,000 characters.
+- Audio (`audio/webm`, `audio/ogg`, `audio/mpeg`, `audio/mp4`, `audio/wav`) goes in `data` as base64, up to 500,000 bytes. Aria transcribes it like a voice message.
+- Names are up to 100 characters.
+
+Your users see each file's name on the approval screen, and the AI reads the files as your app's data. Send another type, more files or larger ones and you get -32602 before any screen shows.
+
+## aria_aiRegisterTools
+
+Aria lists each tool's name and description, and your users approve the set once. The tools are saved for your app, keyed by its verified origin, and your users can remove them in **Settings → Security & Privacy → App Permissions**. Register the same set again and it answers without a screen. Register a different set and it asks again.
+
+```javascript
+// Request
+{
+  "method": "aria_aiRegisterTools",
+  "params": {
+    "tools": [
+      {
+        "name": "get_quote",
+        "description": "Quote a swap on this DEX",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "from": { "type": "string" },
+            "to": { "type": "string" },
+            "amount": { "type": "number", "minimum": 0 }
+          },
+          "required": ["from", "to", "amount"],
+          "additionalProperties": false
+        }
+      }
+    ]
+  }
+}
+
+// Response once your user approves
+{ "registered": ["get_quote"] }
+```
+
+| Rule | Limit |
+| --- | --- |
+| Tools | Up to 16. `web_search` is reserved. |
+| `name` | Matches `^[a-z][a-z0-9_]{0,47}$` |
+| `description` | Up to 300 characters. It's what your users and the AI read. |
+| `inputSchema` | JSON Schema with root type `"object"`, up to 4,000 characters as JSON and 5 levels deep |
+
+Schemas use a subset of JSON Schema that the wallet and the AI service both check the same way: `type` (one type name), `description`, `properties`, `required`, `additionalProperties` (true or false), `items`, `enum`, `minLength`, `maxLength`, `minimum`, `maximum`, `minItems` and `maxItems`. Anything else gets refused with -32602 before your users see a screen.
+
+## aria_aiToolResult
+
+Each step of the loop carries a `promptId` and a `status`. `toolCalls` means the AI wants your tools, and `done` ends the loop.
+
+```javascript
+// The AI asked for your tools (from aria_aiPrompt or the last aria_aiToolResult)
+{
+  "opened": true,
+  "promptId": "6f1c…",
+  "status": "toolCalls",
+  "toolCalls": [{ "id": "toolu_01…", "name": "get_quote", "arguments": { "from": "USDC", "to": "OSMO", "amount": 20 } }],
+  "text": "Checking the price."  // only if your user lets your app see the AI's reply
+}
+
+// Request: answer every call of the last toolCalls, once each
+{
+  "method": "aria_aiToolResult",
+  "params": {
+    "promptId": "6f1c…",
+    "results": [{ "id": "toolu_01…", "result": { "out": "41.2", "route": "pool 1251" } }]
+    // a failure: { "id": "toolu_01…", "result": "no such pool", "isError": true }
+  }
+}
+
+// Response: the next step, the same shape again
+{ "opened": true, "promptId": "6f1c…", "status": "done", "text": "Swap 20 USDC for about 41.2 OSMO …" }
+```
+
+- Every call gets checked against your schema before it reaches you. Answer each call in a round once, with any JSON value up to 4,000 characters.
+- After 5 rounds of tool calls the AI has to answer without tools, so the loop always ends.
+- If you don't answer within 5 minutes, the loop ends. If your users end the chat, your open request gets 5000.
+- Swaps, sends, stakes and other wallet actions are never tool calls. The AI proposes them in Aria, and they go to your users' confirmation card at Maximum Security.
+- You get the AI's reply only when your users tick "Let (your app's name) see Aria AI's reply". The AI can't see balances, other addresses, contacts or chat history unless they tick the box that shares them for that request, so none of it can end up in a call's arguments. It does see the session's accounts, which you already know.
+- Every AI step uses your users' own AI chats, the same as a chat in Aria does.
+
+## Errors
+
+| Code | Cause |
+| --- | --- |
+| 5000 `User rejected.` | Your users declined, or ended the chat while your request was open |
+| -32602 | Bad params, refused before any screen: a prompt or context too long, a schema or attachment Aria won't take, an unknown `promptId`, or a wrong tool call `id` |
+
+## Testing checklist
+
+- Connect, then check that `supportsAriaAI(session)` is true. If it's false, the methods are missing from your proposal.
+- Call `aria_aiCapabilities` and check it answers without anything showing up in Aria.
+- Call `aria_aiPrompt`, approve in Aria, and check you get `{ opened: true }` and the chat shows your prompt with your app named above it. Decline once and check you get 5000.
+- Send a 501-character prompt and check you get -32602 with no screen in Aria.
+- Register a tool and approve it, then find it under **Aria AI tools** in **App Permissions**. Register the same set again and check it answers without a screen.
+- Prompt with a request your tool answers, like "What would 20 USDC get me in OSMO?". Check you get `status: "toolCalls"`, answer with `aria_aiToolResult`, and check you get `status: "done"` and, if you allowed it, the reply.
+- Ask for a swap with the tools and check it shows up on Aria's confirmation card. Your app won't get a call for it.
+- Send `aria_aiToolResult` with a wrong id or an unknown promptId and check you get -32602.

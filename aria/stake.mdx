@@ -1,0 +1,47 @@
+---
+title: "Stake"
+description: "Stake your coins, claim rewards and unstake."
+---
+
+You can stake ETH through Lido, SOL on Solana, and the staking coins of Cosmos chains. It all starts from the **Earn** tab in the bottom bar.
+
+## Stake
+
+<Steps>
+  <Step title="Open the Stake page">
+    On **Earn**, click the staking card. If you haven't staked yet, it says **Start staking**.
+  </Step>
+  <Step title="Pick a coin">
+    Under **Coins you can stake**, click the coin. Aria lists that chain's validators or providers.
+  </Step>
+  <Step title="Pick a validator">
+    Click one to see its commission, uptime, unbonding time and APR. On Solana and Cosmos chains, you can click **Quick stake** instead and Aria picks a reliable validator for you.
+  </Step>
+  <Step title="Stake">
+    Click **Stake**, enter the amount (**Max** is there too) and confirm.
+  </Step>
+</Steps>
+
+{/* SCREENSHOT: Validator detail, a validator's page with its APR, commission, unbonding period and the Stake button */}
+
+On a Cosmos validator that runs REStake, the stake sheet has an **Auto-compound rewards** switch. Turn it on and that validator's REStake bot can claim your rewards and stake them back with the same validator. It can't move or send your funds, and the permission has an end date that Aria shows you.
+
+## Claim rewards
+
+On **Earn**, click **Claim** to claim everything at once, or claim one chain from its row. Turn on **Restake Claimed Rewards** in **Settings → General** and these claims stake your rewards again.
+
+You can also claim from a validator's page. Choose **To Wallet** or **To Restake** and click **Claim to Wallet** or **Claim to Restake**.
+
+Solana has no claim. Its rewards are added to your stake.
+
+## Unstake
+
+Open the validator's page from **Your stakes** and click **Unstake**.
+
+How long your coins take to come back depends on the chain, and the validator's page tells you before you stake:
+
+| Chain | Coming back |
+| --- | --- |
+| Lido (ETH) | A 1 to 5 day withdrawal queue |
+| Solana | At the end of the epoch. Solana unstakes whole stake accounts, so you unstake everything you staked with that validator, then click **Withdraw to Wallet** once the epoch ends. |
+| Cosmos chains | After the chain's unbonding period |

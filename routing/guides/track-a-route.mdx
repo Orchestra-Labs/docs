@@ -1,0 +1,87 @@
+---
+title: "Track a route"
+description: "Follow a submitted route until the funds arrive."
+---
+
+## Route progress
+
+Once you've submitted, poll `GET /transaction/recovery/{routeId}?userAddress=...` for the route's execution state. It needs a [signed proof](/routing/guides/signed-proofs) of `userAddress` in `X-Identity-Auth`. You can reuse the same proof until it expires, at most 5 minutes after it was made.
+
+The route's `status` is one of:
+
+| Status | Meaning |
+| --- | --- |
+| `pending` | Every step is still waiting to go out. |
+| `in_progress` | Steps are on their way and none has failed. |
+| `completed` | Every step is confirmed on chain, including any continuation. |
+| `partial_failure` | A step or continuation failed after another step went through. Funds may be on an intermediate chain. |
+| `failed` | A step failed before any went through. |
+
+```mermaid
+stateDiagram-v2
+    [*] --> pending
+    pending --> in_progress: a step goes out
+    pending --> failed: a step fails
+    in_progress --> completed: every step confirmed
+    in_progress --> partial_failure: a step fails after another went through
+    in_progress --> failed: a step fails before any went through
+```
+
+Each step has its own status:
+
+| Step status | Meaning |
+| --- | --- |
+| `pending` | Not sent yet. |
+| `waiting_for_funds` | Signed, and held on our server until the funds from an earlier step arrive. |
+| `broadcasting` | We're sending it now. |
+| `broadcast` | In the chain's mempool. |
+| `confirmed` | Succeeded on chain. On a final cross-chain step, the funds have also reached the recipient. |
+| `failed` | It failed. |
+| `stuck` | It ended with funds somewhere unexpected, named in `stuckFunds`. |
+
+```mermaid
+stateDiagram-v2
+    direction LR
+    [*] --> pending
+    pending --> waiting_for_funds
+    pending --> broadcasting
+    waiting_for_funds --> broadcasting
+    broadcasting --> broadcast
+    broadcast --> confirmed
+    broadcasting --> failed
+    broadcast --> failed
+    broadcast --> stuck
+```
+
+Any open continuations are in `bridgeContinuations`. See [Finish a continuation](/routing/guides/continuations).
+
+Once the route settles, `completion` tells you the outcome and whether we requested a refund of the routing fee. We keep it for 24 hours, so it can be null on an older route.
+
+We keep progress for 24 hours after the last update while a route is open, and for 30 days after it finishes.
+
+## Live updates
+
+`GET /transaction/status-stream/{routeId}?userAddress=...` sends you the same state as server-sent events while it changes. This one doesn't need a signed proof.
+
+| Event | When |
+| --- | --- |
+| `step_update` | The route or a step changed status. |
+| `route_complete` | The route completed. The stream closes. |
+| `route_failed` | The route failed, or stopped partway with nothing left in flight. Includes `recoveryInstructions`. The stream closes. |
+| `heartbeat` | About every 15 seconds. |
+| `timeout` | After about 3 minutes. The stream closes. |
+| `error` | No state exists for the route, or it could not be read. The stream closes. |
+
+A cross-chain route often takes longer than 3 minutes, so after a `timeout`, keep polling the progress endpoint. Each IP address can have 5 streams open at once.
+
+## One Cosmos transaction
+
+To look up a single Cosmos transaction, send its `txHash` and `chainId` to `POST /transaction/status`. Send several at once in `transactions`. Other chains answer `unknown`.
+
+A transaction's `status` is `success`, `failed`, `not_found` or `unknown`. Hashes are 64 hex characters without `0x`.
+
+## When a step fails
+
+The progress response carries `recoveryInstructions`, in plain words. To move funds a failed route left partway, see [Recover stranded funds](/routing/guides/stranded-funds).
+
+If a route stays stuck and its progress doesn't tell you what to do, email us its route id. See [Status and support](/routing/reference/status-and-support).

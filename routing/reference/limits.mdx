@@ -1,0 +1,60 @@
+---
+title: "Request options and limits"
+description: "Amounts, slippage, hops, fee level and how long a quote lasts."
+---
+
+## Amounts
+
+Send `fromAmount` or `toAmount` as a whole number of base units, in a string. No decimals, no sign, and no zero.
+
+| Limit | Value |
+| --- | --- |
+| Minimum | 0.001 of a whole token, which is 10^(decimals − 3) base units. A token with 3 decimals or fewer has a minimum of 1 base unit. |
+| Maximum | 10^27 base units. |
+
+Some examples of the minimum:
+
+| Decimals | Minimum in base units | In tokens |
+| --- | --- | --- |
+| 6 (USDC, ATOM) | 1000 | 0.001 |
+| 8 (BTC) | 100000 | 0.001 |
+| 9 (SOL) | 1000000 | 0.001 |
+| 18 (ETH) | 1000000000000000 | 0.001 |
+
+We check `fromAmount` against the source token's decimals and `toAmount` against the destination token's. We read the decimals from our routing graph. If we can't find the token by what you sent, such as a symbol, we use 6. Below the minimum or above the maximum, you get a 400 with `INVALID_AMOUNT`, and `error` gives the minimum in base units and in tokens.
+
+An amount above the minimum can still be too small for a route. If every route's fees, gas or bridge minimum would take the whole amount, you get a 404 with `INSUFFICIENT_BALANCE`, and `details.minimumFromAmount` is the least that would work, when we know it.
+
+`minimumReceived`, in base units, drops any route that delivers less. If that drops them all, you get `BELOW_MINIMUM_RECEIVED`.
+
+## Slippage
+
+`slippageTolerance` is a percent, so `1.0` means 1%. It defaults to 1, and we refuse anything below 0.1 or above 20. If yours is higher than a route's steps call for, we still use it and the route carries a `slippageWarning`. `minimumToAmount` on each route is the least that arrives within the tolerance.
+
+## Hops
+
+`maxHops` caps the number of steps in a route. It defaults to 5 and goes up to 20. If it's outside 1 to 20, or isn't a whole number, we ignore it and use 5.
+
+## Ranking mode
+
+`optimizationMode` is `cost`, the default, or `speed`. `cost` ranks routes by what arrives less gas. `speed` puts the faster routes first. See [Routes and ranking](/routing/concepts/routes-and-ranking).
+
+## Fee level
+
+`feeLevel` sets how much we pay for gas on the transactions we build: `low`, `average` or `high`. It defaults to `average`, and anything else gets a 400 with `INVALID_FEE_LEVEL`.
+
+You can send it in the body of `/routes/find`, `/transaction/build`, `/transaction/prepare`, `/transaction/continuation` and `/transaction/fee-retry`. Send the same level on the find, build and prepare calls for one route, so the gas we set aside at quote time matches what gets signed.
+
+## How long a quote lasts
+
+Every route has an `expiresAt`. Build it before then, or you'll have to find routes again.
+
+| Route | Quote lasts |
+| --- | --- |
+| Simple, no bridge | 2 minutes |
+| With a bridge step | 5 minutes |
+| 4 or more steps | 10 minutes |
+
+Don't compare `expiresAt` with your own clock. Use the response's `serverTimestamp`.
+
+Once you've called `/transaction/prepare`, send the signatures within 30 minutes, before its `expiresAt`.

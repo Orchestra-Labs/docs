@@ -3,13 +3,16 @@ title: "Quickstart"
 description: "Get access, find a route, build it, sign it and follow it until the funds arrive."
 ---
 
+## Before you start
+
+- Call the API from your server. We don't allow cross-origin requests, so a web page on another site can't call it from the browser.
+- Your user's wallet has to sign transactions without broadcasting them, because we broadcast them. See [Sign and submit](/routing/guides/sign-and-submit#your-wallet-must-sign-without-sending).
+
+## Your first route
+
 We'll walk through one route, moving 100 USDC from Ethereum to Base. The examples use `curl` and JavaScript with ethers v6.
 
 The base URL is `https://api.bridge.orchestralabs.org/api/v1`.
-
-<Note>
-  We're moving the API to `api.bridge.orchestralabs.org`. The current address, `https://bridge.orchestralabs.org/api/v1`, serves the same API and it'll keep working.
-</Note>
 
 <Steps>
   <Step title="Get access">
@@ -93,7 +96,7 @@ The base URL is `https://api.bridge.orchestralabs.org/api/v1`.
     }
     ```
 
-    Cosmos, Solana and Bitcoin sign differently. See [Signing](/routing/concepts/signing).
+    Solana, Bitcoin and Cosmos sign differently. See [Sign and submit](/routing/guides/sign-and-submit).
   </Step>
 
   <Step title="Submit">
@@ -110,19 +113,21 @@ The base URL is `https://api.bridge.orchestralabs.org/api/v1`.
 
     Check `submitted.success`. A bad signature or a failed broadcast still comes back 200, with `success` false and the reason in `results`.
 
-    We broadcast whatever can go out now and then respond. If a transaction's waiting on funds from an earlier step, we send it when those funds arrive. If you see `bridgeContinuations`, here or later in the route's progress, the wallet has one more transaction to sign. See [Multi-step routes](/routing/concepts/multi-step-routes).
+    We broadcast whatever can go out now and then respond. If a transaction's waiting on funds from an earlier step, we send it when those funds arrive. If you see `bridgeContinuations`, here or later in the route's progress, the wallet has one more transaction to sign. See [Finish a continuation](/routing/guides/continuations).
 
     We only broadcast a route once. If you submit it again, you get its state back and nothing goes out a second time.
   </Step>
 
   <Step title="Track to delivery">
-    Poll the route's progress until its `status` is `completed`, `failed` or `partial_failure`. You'll need a signed proof that your user controls the address, sent in `X-Identity-Auth`. A proof lasts up to 5 minutes, so make a new one when it runs out. [Access and headers](/routing/access#signed-proofs) shows how to make one.
+    Poll the route's progress until its `status` is `completed`, `failed` or `partial_failure`. You'll need a signed proof that your user controls the address, sent in `X-Identity-Auth`. A proof lasts up to 5 minutes, so make a new one when it runs out. [Signed proofs](/routing/guides/signed-proofs) shows how to make one.
 
     ```bash
     curl "https://api.bridge.orchestralabs.org/api/v1/transaction/recovery/ROUTE_ID?userAddress=0xYourUserAddress" \
       -H "X-Identity-Auth: BASE64_OF_THE_PROOF_JSON"
     ```
 
-    `completed` means every step is confirmed on chain, delivery to the recipient included. See [Status tracking](/routing/concepts/status-tracking).
+    `completed` means every step is confirmed on chain, delivery to the recipient included. See [Track a route](/routing/guides/track-a-route).
   </Step>
 </Steps>
+
+If a route gets stuck, email us its route id. See [Status and support](/routing/reference/status-and-support).

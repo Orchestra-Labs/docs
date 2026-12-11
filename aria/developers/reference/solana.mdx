@@ -1,0 +1,53 @@
+---
+title: "window.solana"
+description: "Aria's Wallet Standard features and the methods on its window.solana provider."
+---
+
+Aria speaks Solana through the Wallet Standard, as **Aria Wallet**, and through a Phantom-style provider at `window.aria.solana`. That provider is at `window.solana` only when no other wallet holds it. [Solana](/aria/developers/solana) shows how to use them.
+
+## Wallet Standard features
+
+| Feature | What it does |
+| --- | --- |
+| `standard:connect` | Connects the site and resolves to `{ accounts }` |
+| `standard:disconnect` | Ends the site's Solana connection for this browser session |
+| `standard:events` | `on("change", listener)`: called with `{ accounts }` when the site connects or disconnects, or your users switch wallets |
+| `solana:signTransaction` | Signs one or more transactions (legacy and version 0) and returns `[{ signedTransaction }]` |
+| `solana:signMessage` | Signs messages and returns `[{ signedMessage, signature }]` |
+| `solana:signAndSendTransaction` | Signs and sends through Aria's RPC, and returns `[{ signature }]`, the signature's bytes |
+
+Each account's `chains` are `solana:mainnet`, `solana:devnet` and `solana:testnet`.
+
+## Provider methods
+
+| Method | Returns |
+| --- | --- |
+| `connect(options?)` | `{ publicKey }`. With `{ onlyIfTrusted: true }`, it throws unless this page has already connected. |
+| `disconnect()` | Ends the site's Solana connection for this browser session |
+| `signTransaction(transaction)` | The signed transaction, as the same class you passed (web3.js `Transaction` or `VersionedTransaction`) |
+| `signAllTransactions(transactions)` | The signed transactions, each as the class you passed |
+| `signAndSendTransaction(transaction, options?)` | `{ signature }`, a base58 string. Aria sends it through its own RPC and doesn't use `options`. |
+| `signMessage(message, display?)` | `{ signature }`, a `Uint8Array`. `message` is a `Uint8Array`. |
+| `changeCluster(cluster)` | `{ cluster }` |
+| `request({ method, params })` | The same methods by name: `connect`, `disconnect`, `changeCluster`, `signTransaction`, `signAllTransactions`, `signMessage`, `signAndSendTransaction` |
+
+## Properties
+
+| Property | Value |
+| --- | --- |
+| `publicKey` | The connected account's key, with `toBase58()`, `toString()`, `toBytes()`, `toBuffer()` and `equals()` |
+| `isConnected` | Whether this page is connected |
+| `isAria` | `true` |
+| `isPhantom` | `true`, for sites that only look for Phantom |
+
+## Events
+
+| Event | When |
+| --- | --- |
+| `connect` | Your site connected, in this tab or another of its tabs |
+| `accountChanged` | Your users switched wallets in Aria |
+| `disconnect` | Your site disconnected, or your users removed it from Connected Apps |
+
+## Errors
+
+[Errors](/aria/developers/reference/errors#solana) lists what this provider returns.

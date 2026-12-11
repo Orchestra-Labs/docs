@@ -30,69 +30,78 @@
             ]
           },
           {
+            "group": "Guides",
+            "pages": [
+              "routing/guides/sign-and-submit",
+              "routing/guides/signed-proofs",
+              "routing/guides/track-a-route",
+              "routing/guides/continuations",
+              "routing/guides/stranded-funds",
+              "routing/guides/fee-retries"
+            ]
+          },
+          {
             "group": "Concepts",
             "pages": [
               "routing/concepts/routes-and-ranking",
               "routing/concepts/exact-amounts",
-              "routing/concepts/signing",
               "routing/concepts/multi-step-routes",
-              "routing/concepts/status-tracking"
-            ]
-          },
-          {
-            "group": "Using the API",
-            "pages": [
-              "routing/access",
               "routing/fees",
-              "routing/security",
-              "routing/errors",
-              "routing/rate-limits"
+              "routing/security"
             ]
           },
           {
-            "group": "API reference",
-            "openapi": "/api-reference/openapi.yaml",
+            "group": "Reference",
             "pages": [
+              "routing/reference/supported-chains",
+              "routing/reference/limits",
+              "routing/access",
+              "routing/errors",
+              "routing/rate-limits",
+              "routing/reference/status-and-support",
               {
-                "group": "Routes",
+                "group": "API reference",
+                "openapi": "/api-reference/openapi.yaml",
                 "pages": [
-                  "POST /routes/find",
-                  "GET /quotes/{quoteId}",
-                  "POST /quotes/{quoteId}/refresh",
-                  "POST /routes/resume"
-                ]
-              },
-              {
-                "group": "Transactions",
-                "pages": [
-                  "POST /transaction/build",
-                  "POST /transaction/submit",
-                  "POST /transaction/prepare",
-                  "POST /transaction/submit-signatures",
-                  "POST /transaction/simulate"
-                ]
-              },
-              {
-                "group": "Tracking",
-                "pages": [
-                  "GET /transaction/recovery/{routeId}",
-                  "GET /transaction/stranded",
-                  "GET /transaction/status-stream/{routeId}",
-                  "POST /transaction/status",
-                  "GET /near-intents/status/{depositAddress}",
-                  "POST /transaction/continuation",
-                  "POST /transaction/continuation/ack",
-                  "POST /transaction/retry/{routeId}",
-                  "POST /transaction/fee-retry",
-                  "POST /transaction/fee-retry/ack"
-                ]
-              },
-              {
-                "group": "Health",
-                "pages": [
-                  "GET /health",
-                  "GET /health/ready",
-                  "GET /health/live"
+                  {
+                    "group": "Routes",
+                    "pages": [
+                      "POST /routes/find",
+                      "GET /quotes/{quoteId}",
+                      "POST /quotes/{quoteId}/refresh",
+                      "POST /routes/resume"
+                    ]
+                  },
+                  {
+                    "group": "Transactions",
+                    "pages": [
+                      "POST /transaction/build",
+                      "POST /transaction/submit",
+                      "POST /transaction/prepare",
+                      "POST /transaction/submit-signatures",
+                      "POST /transaction/simulate"
+                    ]
+                  },
+                  {
+                    "group": "Tracking",
+                    "pages": [
+                      "GET /transaction/recovery/{routeId}",
+                      "GET /transaction/stranded",
+                      "GET /transaction/status-stream/{routeId}",
+                      "POST /transaction/status",
+                      "POST /transaction/continuation",
+                      "POST /transaction/continuation/ack",
+                      "POST /transaction/retry/{routeId}",
+                      "POST /transaction/fee-retry",
+                      "POST /transaction/fee-retry/ack"
+                    ]
+                  },
+                  {
+                    "group": "Health",
+                    "pages": [
+                      "GET /health"
+                    ]
+                  }
                 ]
               }
             ]
@@ -104,39 +113,77 @@
         "icon": "wallet",
         "groups": [
           {
-            "group": "Overview",
-            "pages": [
-              "aria/index"
-            ]
-          },
-          {
-            "group": "Getting started",
-            "pages": [
-              "aria/getting-started/installation",
-              "aria/getting-started/create-wallet",
-              "aria/getting-started/import-wallet",
-              "aria/getting-started/backup-recovery"
-            ]
-          },
-          {
             "group": "Using Aria",
             "pages": [
-              "aria/connecting-to-sites"
+              "aria/index",
+              {
+                "group": "Get started",
+                "pages": [
+                  "aria/getting-started/installation",
+                  "aria/getting-started/create-wallet",
+                  "aria/getting-started/import-wallet",
+                  "aria/getting-started/backup-recovery"
+                ]
+              },
+              {
+                "group": "Everyday",
+                "pages": [
+                  "aria/send",
+                  "aria/swap",
+                  "aria/stake",
+                  "aria/ai-chat",
+                  "aria/connecting-to-sites",
+                  "aria/supported-chains"
+                ]
+              },
+              {
+                "group": "Help",
+                "pages": [
+                  "aria/forgot-password",
+                  "aria/support"
+                ]
+              }
             ]
           },
           {
             "group": "For developers",
             "pages": [
-              "aria/developers/integration",
-              "aria/developers/other-wallets",
-              "aria/developers/api-reference",
-              "aria/developers/cosmjs",
-              "aria/developers/walletconnect",
-              "aria/developers/ai-for-dapps",
-              "aria/developers/adding-chains",
-              "aria/developers/evm-chains",
-              "aria/developers/solana",
-              "aria/developers/bitcoin"
+              {
+                "group": "Connect",
+                "pages": [
+                  "aria/developers/connect",
+                  "aria/developers/sign-in",
+                  "aria/developers/testnets"
+                ]
+              },
+              {
+                "group": "Per chain",
+                "pages": [
+                  "aria/developers/evm-chains",
+                  "aria/developers/solana",
+                  "aria/developers/bitcoin",
+                  "aria/developers/cosmos"
+                ]
+              },
+              {
+                "group": "Reference",
+                "pages": [
+                  "aria/developers/reference/aria",
+                  "aria/developers/reference/ethereum",
+                  "aria/developers/reference/solana",
+                  "aria/developers/reference/bitcoin",
+                  "aria/developers/reference/errors"
+                ]
+              },
+              {
+                "group": "Advanced",
+                "pages": [
+                  "aria/developers/walletconnect",
+                  "aria/developers/ai-for-dapps",
+                  "aria/developers/ai-reference",
+                  "aria/developers/other-wallets"
+                ]
+              }
             ]
           }
         ]

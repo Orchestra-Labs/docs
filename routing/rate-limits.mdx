@@ -36,7 +36,3 @@ You'll get a 429 with a `Retry-After` header and this body:
 ```
 
 Wait `retryAfter` seconds, then try again. If you've got too many streams open, the 429 only has `error`, "Too many concurrent SSE connections". Close one or poll the progress endpoint instead.
-
-<Note>
-  Each server instance keeps its own counts, so under load you might get a bit more than these numbers before you see a 429. Plan for the numbers above anyway.
-</Note>

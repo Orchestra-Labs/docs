@@ -3,7 +3,7 @@ title: "Send and receive amounts"
 description: "Fix what leaves the wallet, or fix what arrives."
 ---
 
-Every route request sets one side of the trade. You send either `fromAmount` or `toAmount`, in base units, as a string.
+Every route request sets one side of the trade. You send either `fromAmount` or `toAmount`, in base units, as a string. [Request options and limits](/routing/reference/limits#amounts) has the smallest and largest amounts we take.
 
 ## Send mode
 
@@ -22,7 +22,7 @@ Each route comes back in one of two shapes, and `exactOutput` tells you which:
 
 We also check every route forwards, and drop any route whose estimate falls short of `toAmount`.
 
-We only offer exact routes to Aria versions that can sign them. Everyone else gets "at least" routes, with `exactOutput` false.
+Some routes are only built for current Aria versions, and exact routes are among them. Your receive-mode routes come back as "at least" routes, with `exactOutput` false.
 
 In receive mode, we rank routes by the least your user spends. See [Routes and ranking](/routing/concepts/routes-and-ranking).
 

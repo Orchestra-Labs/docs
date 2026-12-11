@@ -1,0 +1,54 @@
+---
+title: "Testnets"
+description: "Switch Aria to testnet, and the test networks you can use in each chain family."
+---
+
+## Switch Aria to testnet
+
+<Steps>
+  <Step title="Turn on testnets">
+    In Aria, go to **Settings → General → Views and Access** and turn on **Enable Testnet Access**.
+  </Step>
+  <Step title="Switch">
+    A **Mainnet** button shows up at the top of the wallet. Click it and it reads **Testnet**. Click again to go back.
+  </Step>
+</Steps>
+
+The switch decides what the wallet shows: your testnet balances, chains and staking. Testnet coins never show a price.
+
+Your site doesn't need the switch. The injected providers reach testnet chains whichever way it's set, so you pick the network in your own code, the way you would on mainnet. WalletConnect is different: Aria approves the chains of whichever network the wallet's on, so switch to **Testnet** before you pair.
+
+## Networks
+
+### EVM
+
+Every testnet in the registry. These are the main ones:
+
+| Testnet | Chain ID |
+| --- | --- |
+| Ethereum Sepolia | 11155111 |
+| Ethereum Hoodi | 560048 |
+| BNB Smart Chain Testnet | 97 |
+| Base Sepolia | 84532 |
+| Arbitrum Sepolia | 421614 |
+| Polygon Amoy | 80002 |
+| OP Sepolia | 11155420 |
+| Avalanche Fuji | 43113 |
+
+Switch to one with `wallet_switchEthereumChain`. The full list is at [`/chains?chain_type=eip155`](https://registry.orchestralabs.org/chains?chain_type=eip155), under `testnet`.
+
+### Solana
+
+`solana:devnet` and `solana:testnet`. With the Wallet Standard, name the cluster in each request's `chain`. On `window.solana`, call `changeCluster("devnet")` or `changeCluster("testnet")`.
+
+### Bitcoin
+
+Testnet and signet. Call `switchNetwork("testnet")` or `switchNetwork("signet")`. Aria keeps one Bitcoin network for every site, so this changes it for all of them. The address is `tb1q...`, at `m/84'/1'/0'/0/0`.
+
+### Cosmos
+
+Every Cosmos testnet in the registry. Use its chain ID in `enable()` and `getKey()` as you would a mainnet's. The full list is at [`/chains?chain_type=cosmos`](https://registry.orchestralabs.org/chains?chain_type=cosmos), under `testnet`.
+
+### Monero
+
+Stagenet, in the wallet. dApps can't connect to Monero.

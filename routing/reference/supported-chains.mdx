@@ -1,0 +1,915 @@
+---
+title: "Supported chains and tokens"
+description: "Every chain ID we accept, and how to find a token's ID."
+---
+
+We route on every mainnet chain in our registry that's live and lists at least one token. On 11 December 2026 that's 800 chains: 572 EVM chains, Solana, Bitcoin and 226 Cosmos chains. The registry at `https://registry.orchestralabs.org` is the live source, so a chain can be added or switched off between updates of this page.
+
+## Naming a chain
+
+Send the CAIP-2 ID, which is the family, a colon and the chain ID:
+
+| Family | Prefix | Example |
+| --- | --- | --- |
+| EVM | `eip155` | `eip155:1` |
+| Solana | `solana` | `solana:solana-mainnet` |
+| Bitcoin | `bip122` | `bip122:bitcoin-mainnet` |
+| Cosmos | `cosmos` | `cosmos:osmosis-1` |
+
+A plain chain ID such as `8453` or `osmosis-1` works too, and so do the short names `solana` and `bitcoin`. A plain number always means an EVM chain, though, so the Cosmos chain Turkchain needs `cosmos:1919`. Use the prefix and you'll never have to think about it.
+
+## Accepted and connected
+
+We accept every chain below. A route also needs a bridge or swap venue that connects your two tokens, and most of the EVM chains only list their native coin. When nothing connects them, you get a 404 with `NO_BRIDGE_PATH`.
+
+## Chains
+
+<Accordion title="EVM: 572 chains">
+
+| Chain | ID |
+| --- | --- |
+| Ethereum Mainnet | `eip155:1` |
+| BNB Smart Chain Mainnet | `eip155:56` |
+| Base | `eip155:8453` |
+| Arbitrum One | `eip155:42161` |
+| Polygon Mainnet | `eip155:137` |
+| 0G Mainnet | `eip155:16661` |
+| 1Money Network Mainnet | `eip155:21210` |
+| 1Money Sidechain Mainnet | `eip155:21211` |
+| 6Degree of Outreach | `eip155:2477` |
+| AB Core Mainnet | `eip155:36888` |
+| Abey Mainnet | `eip155:179` |
+| Abstract | `eip155:2741` |
+| Acala Network | `eip155:787` |
+| Access Network | `eip155:22888` |
+| Action Mainnet | `eip155:21000` |
+| ADI Chain | `eip155:36900` |
+| Aegis | `eip155:200025` |
+| AERE Network | `eip155:2800` |
+| AIA Mainnet | `eip155:1319` |
+| AIOZ Network | `eip155:168` |
+| Algen | `eip155:8911` |
+| Algen Layer2 | `eip155:8921` |
+| AlienX Mainnet | `eip155:10241024` |
+| All About Health | `eip155:21133` |
+| Alpen | `eip155:29032` |
+| Alpha Chain Mainnet | `eip155:3111` |
+| Altcoinchain | `eip155:2330` |
+| Althea L1 Mainnet | `eip155:258432` |
+| AmChain | `eip155:999999` |
+| AME Chain Mainnet | `eip155:180` |
+| Amero X Network | `eip155:3535` |
+| Animechain Mainnet | `eip155:69000` |
+| ANT CHAIN | `eip155:26800` |
+| ApeChain | `eip155:33139` |
+| Apertum | `eip155:2786` |
+| Apex Fusion - Nexus Mainnet | `eip155:9069` |
+| Apollo Mainnet | `eip155:62606` |
+| AppChain | `eip155:466` |
+| Aquachain | `eip155:61717561` |
+| Arbitrum Nova | `eip155:42170` |
+| Arc | `eip155:5042` |
+| Arcadia Mainnet | `eip155:4278608` |
+| Areum Network Mainnet | `eip155:463` |
+| Arfi Mainnet | `eip155:5452` |
+| Armonia Eva Chain Mainnet | `eip155:160` |
+| Asset Chain Mainnet | `eip155:42420` |
+| Atleta Network | `eip155:2440` |
+| Ault Blockchain Mainnet | `eip155:904` |
+| Aura Mainnet | `eip155:6322` |
+| Aurora Mainnet | `eip155:1313161554` |
+| Avalanche C-Chain | `eip155:43114` |
+| AVI Coin | `eip155:963369` |
+| Avocado | `eip155:634` |
+| Azore Mainnet | `eip155:8800` |
+| B2 Hub Mainnet | `eip155:213` |
+| B2 Mainnet | `eip155:223` |
+| Bana Mainnet | `eip155:1658000` |
+| BasedAI | `eip155:32323` |
+| BC Hyper Chain Mainnet | `eip155:3030` |
+| Beam | `eip155:4337` |
+| Bear Network Chain Mainnet | `eip155:641230` |
+| Berachain | `eip155:80094` |
+| BetaXChain Mainnet | `eip155:290783` |
+| BEXChain | `eip155:140586` |
+| Bifrost Mainnet | `eip155:3068` |
+| Bilo | `eip155:2453` |
+| Bitasset Chain Mainnet | `eip155:723` |
+| Bitcichain Mainnet | `eip155:1907` |
+| Bitcoin Swap | `eip155:482120` |
+| Bitfinity Network Mainnet | `eip155:355110` |
+| Bitgert Mainnet | `eip155:32520` |
+| Bitlayer Mainnet | `eip155:200901` |
+| Bitnet | `eip155:210` |
+| BitYuan Mainnet | `eip155:2999` |
+| BlackFort Exchange Network | `eip155:488` |
+| Blast Mainnet | `eip155:238` |
+| BlockDAG | `eip155:1404` |
+| bloxberg | `eip155:8995` |
+| BlueChain | `eip155:2583` |
+| Bluewolfchain Mainnet | `eip155:41234` |
+| BOB | `eip155:60808` |
+| Boba Network | `eip155:288` |
+| bokuto | `eip155:737373` |
+| BORAchain mainnet | `eip155:77001` |
+| Boyaa | `eip155:434` |
+| BrainArk | `eip155:1236` |
+| BrainChain | `eip155:274663` |
+| Bronk Network | `eip155:8819` |
+| BSL Mainnet | `eip155:21912` |
+| BTC20 Smart Chain | `eip155:963` |
+| Bullions Smart Chain | `eip155:8732` |
+| CandyChain | `eip155:2828` |
+| Catalyst | `eip155:2032` |
+| Celo Mainnet | `eip155:42220` |
+| Chang Chain Foundation Mainnet | `eip155:5858` |
+| CHEESE Blockchain Mainnet | `eip155:20250` |
+| ChooChain | `eip155:247` |
+| Citrea Mainnet | `eip155:4114` |
+| Citronus | `eip155:50000` |
+| ClubMOS | `eip155:2255` |
+| Codex | `eip155:81224` |
+| CoinAfrica | `eip155:35147` |
+| Coinbit Mainnet | `eip155:112` |
+| Coinbosa Chain | `eip155:26262` |
+| CONET Cancun | `eip155:224433` |
+| CONET Mainnet | `eip155:224400` |
+| Conflux eSpace | `eip155:1030` |
+| CONX Chain | `eip155:37` |
+| Core Blockchain Mainnet | `eip155:1116` |
+| COTI | `eip155:2632500` |
+| CratD2C | `eip155:2310` |
+| Creditcoin | `eip155:102030` |
+| Cronos Mainnet | `eip155:25` |
+| Cronos zkEVM Mainnet | `eip155:388` |
+| CRYMAD Chain | `eip155:1475` |
+| CRYMAD Chain L2 | `eip155:7373` |
+| Crynux on Base | `eip155:18896214` |
+| Crynux on Near | `eip155:1313161911` |
+| Crynux on RH | `eip155:18896215` |
+| Cyber Mainnet | `eip155:7560` |
+| CyberChain Mainnet | `eip155:65535` |
+| Cypherium Mainnet | `eip155:16166` |
+| Daily Network Mainnet | `eip155:824` |
+| Dancore | `eip155:362` |
+| Danny | `eip155:5069` |
+| Darwinia Network | `eip155:46` |
+| Data Network | `eip155:1514` |
+| Datachain Rope | `eip155:271828` |
+| Datacore Smart Chain | `eip155:1555` |
+| DBK Chain | `eip155:20240603` |
+| DCpay Mainnet | `eip155:21223` |
+| Decimal Smart Chain Mainnet | `eip155:75` |
+| DeepBrainChain Mainnet | `eip155:19880818` |
+| Denergy Network | `eip155:369369` |
+| Dexalot Subnet | `eip155:432204` |
+| DIA Lasernet Mainnet | `eip155:1050` |
+| Diode Prenet | `eip155:15` |
+| DMD Diamond | `eip155:17771` |
+| Doma | `eip155:97477` |
+| DOS Chain | `eip155:7979` |
+| DotOne Smart Chain | `eip155:505` |
+| DPU Chain | `eip155:2611555` |
+| Dragonfly Mainnet (Hexapod) | `eip155:78281` |
+| Dubxcoin network | `eip155:3269` |
+| DucatusX | `eip155:26483` |
+| DuckFourFourChain | `eip155:2716446429837001` |
+| DUST Mainnet | `eip155:55378` |
+| E Canna Mainnet | `eip155:4111` |
+| EAV7 | `eip155:72020` |
+| EB-Chain | `eip155:8721` |
+| Ebro Network | `eip155:2306` |
+| Eden | `eip155:714` |
+| edeXa Mainnet | `eip155:5424` |
+| Edge | `eip155:3343` |
+| EIOB Mainnet | `eip155:612` |
+| Electroneum Mainnet | `eip155:52014` |
+| Eluvio Content Fabric | `eip155:955305` |
+| Elysium | `eip155:99901` |
+| Endurance Smart Chain Mainnet | `eip155:648` |
+| Energi Mainnet | `eip155:39797` |
+| Energy Web Chain | `eip155:246` |
+| ENI Mainnet | `eip155:173` |
+| ENI Network | `eip155:263` |
+| Eoraptor | `eip155:2679` |
+| eSync Network Mainnet | `eip155:63000` |
+| Ethereum Classic | `eip155:61` |
+| Etherlink Mainnet | `eip155:42793` |
+| Ethiq | `eip155:30303` |
+| Etho Protocol | `eip155:1313114` |
+| Ethpar Mainnet | `eip155:1727` |
+| Etica Mainnet | `eip155:61803` |
+| EVOLVE Mainnet | `eip155:3424` |
+| Evrice Network | `eip155:1010` |
+| Excelon Mainnet | `eip155:22052002` |
+| Expanse Network | `eip155:2` |
+| exSat Mainnet | `eip155:7200` |
+| Fantom Opera | `eip155:250` |
+| Filecoin - Mainnet | `eip155:314` |
+| Final Chain | `eip155:20678` |
+| Flare Mainnet | `eip155:14` |
+| Flow EVM Mainnet | `eip155:747` |
+| Fluent | `eip155:25363` |
+| Fluent Developer Preview | `eip155:20993` |
+| FractalAI | `eip155:62124` |
+| Fraxtal | `eip155:252` |
+| Funki | `eip155:33979` |
+| Fuse Mainnet | `eip155:122` |
+| Fuse Sparknet | `eip155:123` |
+| GANchain L1 | `eip155:4048` |
+| Garuda Chain Mainnet | `eip155:8846` |
+| Gate Layer | `eip155:10088` |
+| GateChain Mainnet | `eip155:86` |
+| Gear Zero Network Mainnet | `eip155:516` |
+| GEB Mainnet | `eip155:11501` |
+| GEB Signet | `eip155:11504` |
+| GEEK Verse Mainnet | `eip155:75512` |
+| Genesis L1 | `eip155:29` |
+| GenLayer Mainnet | `eip155:42424242` |
+| Gensyn Mainnet | `eip155:685689` |
+| Geo Genesis | `eip155:80451` |
+| GGCHAIN Mainnet | `eip155:2121217` |
+| Giant Mammoth Mainnet | `eip155:8989` |
+| Gnosis | `eip155:100` |
+| GOAL Chain | `eip155:716777` |
+| GOAT Network | `eip155:2345` |
+| GoChain | `eip155:60` |
+| Gold Smart Chain Mainnet | `eip155:6789` |
+| Graphite Mainnet | `eip155:440017` |
+| Graphlinq Blockchain Mainnet | `eip155:614` |
+| Gravity | `eip155:127001` |
+| Gravity Alpha Mainnet | `eip155:1625` |
+| GuapcoinX | `eip155:71111` |
+| GUNZ | `eip155:43419` |
+| GUT Network | `eip155:3078101055` |
+| Hammer Chain Mainnet | `eip155:25888` |
+| Haqq Network | `eip155:11235` |
+| Haust Mainnet | `eip155:938` |
+| Hedera Mainnet | `eip155:295` |
+| Hedera Previewnet | `eip155:297` |
+| Heima | `eip155:212013` |
+| Hela Official Runtime Mainnet | `eip155:8668` |
+| Helix Chain | `eip155:8088` |
+| Hemi | `eip155:43111` |
+| Henesys | `eip155:68414` |
+| HIPERCAPITAL FINANCE Chain | `eip155:240884` |
+| Hizoco mainnet | `eip155:80096` |
+| HPP Mainnet | `eip155:190415` |
+| HSKChain | `eip155:177` |
+| Humanity | `eip155:13600000` |
+| Humanode Mainnet | `eip155:5234` |
+| Humans.ai Mainnet | `eip155:1089` |
+| Hydra Chain | `eip155:4488` |
+| Hydration | `eip155:222222` |
+| HyperCluster | `eip155:838838` |
+| HyperEVM | `eip155:999` |
+| HyveChain | `eip155:7847` |
+| ICB Network | `eip155:73115` |
+| IDChain Mainnet | `eip155:74` |
+| IDN Mainnet | `eip155:215` |
+| Igra Network | `eip155:38833` |
+| ILITY Mainnet | `eip155:4370` |
+| Immutable zkEVM | `eip155:13371` |
+| Incentium | `eip155:428428` |
+| Incentiv Mainnet | `eip155:24101` |
+| InitVerse Mainnet | `eip155:7233` |
+| Injective | `eip155:1776` |
+| Ink | `eip155:57073` |
+| INKG Sovereign EVM | `eip155:777001` |
+| INNBC Chain | `eip155:1982` |
+| Intertrain Mainnet | `eip155:4683` |
+| Intuition Mainnet | `eip155:1155` |
+| IOST Mainnet | `eip155:182` |
+| IoTeX Network Mainnet | `eip155:4689` |
+| Irys Mainnet Beta | `eip155:3282` |
+| Jamton | `eip155:5589` |
+| JasmyChain | `eip155:680` |
+| JFIN Chain | `eip155:3501` |
+| JingleX L2 | `eip155:9922` |
+| JMDT Mainnet | `eip155:7000700` |
+| Jouleverse | `eip155:3666` |
+| Jovay Mainnet | `eip155:5734951` |
+| Kaia Mainnet | `eip155:8217` |
+| Karura Network | `eip155:686` |
+| katana | `eip155:747474` |
+| Katron AI Mainnet | `eip155:83592` |
+| Kava | `eip155:2222` |
+| KCC Mainnet | `eip155:321` |
+| KiiChain | `eip155:1783` |
+| KONET Mainnet | `eip155:17217` |
+| Kortana | `eip155:9002` |
+| Kortho Mainnet | `eip155:2559` |
+| Krown Mainnet | `eip155:1983` |
+| Kusama | `eip155:420420418` |
+| KuSpin Chain | `eip155:88881` |
+| L2 Protocol Mainnet | `eip155:12216` |
+| L7C | `eip155:717` |
+| LadyChain | `eip155:589` |
+| Larissa Chain | `eip155:9898` |
+| LAVITA Mainnet | `eip155:360890` |
+| Layer Edge Mainnet | `eip155:4207` |
+| LemonChain | `eip155:1006` |
+| Lens | `eip155:232` |
+| Lightlink Phoenix Mainnet | `eip155:1890` |
+| Linea | `eip155:59144` |
+| Lithosphere Mainnet | `eip155:9005` |
+| Lumera | `eip155:76857769` |
+| Lumia Mainnet | `eip155:994873017` |
+| Lumoz Chain Mainnet | `eip155:96370` |
+| MaalChain V2 | `eip155:7862` |
+| MAI Chain Mainnet | `eip155:1019` |
+| Mandala Chain | `eip155:20010` |
+| MANORA | `eip155:221978` |
+| Manta Pacific Mainnet | `eip155:169` |
+| Mantle | `eip155:5000` |
+| MANTRA Chain | `eip155:5888` |
+| MAP Protocol | `eip155:22776` |
+| Matchain | `eip155:698` |
+| MAYA CHAIN | `eip155:6292` |
+| MCN Blockchain | `eip155:2325` |
+| MegaETH Mainnet | `eip155:4326` |
+| MemeCore | `eip155:4352` |
+| Memo Smart Chain Mainnet | `eip155:985` |
+| Merlin Mainnet | `eip155:4200` |
+| Meta Assets Chain | `eip155:20260131` |
+| Metadium Mainnet | `eip155:11` |
+| Metal C-Chain | `eip155:381931` |
+| Metal L2 | `eip155:1750` |
+| Metal Tahoe C-Chain | `eip155:381932` |
+| Metis Andromeda Mainnet | `eip155:1088` |
+| MEVerse Chain Mainnet | `eip155:7518` |
+| Mezo | `eip155:31612` |
+| MFX Network | `eip155:2064` |
+| Midpoint Cross | `eip155:1394` |
+| Miexs Smartchain | `eip155:761412` |
+| MintMe.com Coin | `eip155:24734` |
+| Miracle Chain Mainnet | `eip155:1247` |
+| Mirasmanda | `eip155:1213549903` |
+| MIZUHIKI Mainnet | `eip155:6498` |
+| MobileNode Chain | `eip155:973164827` |
+| Moca Chain Mainnet | `eip155:2288` |
+| Mode | `eip155:34443` |
+| Monad | `eip155:143` |
+| Morph | `eip155:2818` |
+| Morph Tachyon | `eip155:2184` |
+| MST Mainnet | `eip155:4646` |
+| MUD Chain | `eip155:168169` |
+| MultiVAC Mainnet | `eip155:62621` |
+| MyRx Network | `eip155:8472` |
+| NEAR Protocol | `eip155:397` |
+| Neo X Mainnet | `eip155:47763` |
+| NERO Mainnet | `eip155:1689` |
+| Netsbo | `eip155:5333` |
+| NetX Mainnet | `eip155:287` |
+| NeuroWeb | `eip155:2043` |
+| Newton | `eip155:1012` |
+| Nibiru cataclysm-1 | `eip155:6900` |
+| Numbers Mainnet | `eip155:10507` |
+| Numen Mainnet | `eip155:32026` |
+| Nura Chain | `eip155:1020` |
+| NutriEmp Chain | `eip155:432` |
+| NV-CHAIN | `eip155:73790` |
+| NVNM Chain | `eip155:1611` |
+| Oasis Emerald | `eip155:42262` |
+| Oasis Sapphire | `eip155:23294` |
+| Oasys Mainnet | `eip155:248` |
+| OctaSpace | `eip155:800001` |
+| OHO Mainnet | `eip155:39815` |
+| OKXChain Mainnet | `eip155:66` |
+| OmniCoin | `eip155:88008` |
+| ONE Chain Mainnet | `eip155:612055` |
+| One World Chain Mainnet | `eip155:309075` |
+| OneLedger Mainnet | `eip155:311752642` |
+| Ontology Mainnet | `eip155:58` |
+| Oort Mainnet | `eip155:970` |
+| OP Mainnet | `eip155:10` |
+| opBNB Mainnet | `eip155:204` |
+| OpenLedger Mainnet | `eip155:1612` |
+| Orden Global | `eip155:5550` |
+| Orderly Mainnet | `eip155:291` |
+| OysBio Chain | `eip155:69797` |
+| Ozone Chain Mainnet | `eip155:4000` |
+| Pagachain | `eip155:3690369` |
+| Palette Chain Mainnet | `eip155:1718` |
+| PandoProject Mainnet | `eip155:3601` |
+| Parallax | `eip155:2110` |
+| peaq | `eip155:3338` |
+| PeerCash | `eip155:620156` |
+| Pentagon Chain | `eip155:3344` |
+| Pepe Unchained V2 | `eip155:97741` |
+| Phala Network | `eip155:2035` |
+| Pharos Mainnet | `eip155:1672` |
+| Phase Mainnet | `eip155:1015` |
+| Pho Blockchain Mainnet | `eip155:2605` |
+| PikoChain | `eip155:2099` |
+| Pinch | `eip155:5261646` |
+| Pione BOS Chain Mainnet | `eip155:739` |
+| Pione Chain Mainnet | `eip155:5090` |
+| Pione Trace Mainnet | `eip155:3989` |
+| Pione Zero | `eip155:5080` |
+| Plasma Mainnet | `eip155:9745` |
+| PlasticHero | `eip155:250210` |
+| PlatON Mainnet | `eip155:210425` |
+| PLAYA3ULL GAMES | `eip155:3011` |
+| PlayBlock | `eip155:1829` |
+| Plume Mainnet | `eip155:98866` |
+| PLUS Mainnet | `eip155:88088` |
+| PMT Mainnet | `eip155:290290` |
+| PoCRNet | `eip155:2606` |
+| PointPay Mainnet | `eip155:5511` |
+| Polkadot | `eip155:420420419` |
+| Polygon Supernet Arianee | `eip155:11891` |
+| PolySmartChain | `eip155:6999` |
+| Poodl Mainnet | `eip155:15259` |
+| Popcateum Mainnet | `eip155:1213` |
+| POTOS Mainnet | `eip155:60603` |
+| ProbeChain Mainnet | `eip155:8004` |
+| Prom | `eip155:227` |
+| PropTech Mainnet | `eip155:88788` |
+| Pruv Mainnet | `eip155:7337` |
+| PulseChain | `eip155:369` |
+| Q Mainnet | `eip155:35441` |
+| QDay Mainnet | `eip155:44001` |
+| Qitmeer Network Mainnet | `eip155:813` |
+| QL1 | `eip155:766` |
+| QOM | `eip155:33303` |
+| QoreChain | `eip155:9801` |
+| QuantumAI Blockchain | `eip155:3303` |
+| quarkblockchain | `eip155:20181205` |
+| QuarkChain Mainnet Root | `eip155:100000` |
+| QuarkChain Mainnet Shard 0 | `eip155:100001` |
+| QuarkChain Mainnet Shard 1 | `eip155:100002` |
+| QuarkChain Mainnet Shard 2 | `eip155:100003` |
+| QuarkChain Mainnet Shard 3 | `eip155:100004` |
+| QuarkChain Mainnet Shard 4 | `eip155:100005` |
+| QuarkChain Mainnet Shard 5 | `eip155:100006` |
+| QuarkChain Mainnet Shard 6 | `eip155:100007` |
+| QuarkChain Mainnet Shard 7 | `eip155:100008` |
+| Quinvium | `eip155:52401` |
+| QVTX | `eip155:8825` |
+| QVTX Aeon | `eip155:20232` |
+| Racaille Smart Chain | `eip155:7676` |
+| Radius Network | `eip155:723487` |
+| Rails | `eip155:6278` |
+| Ramestta Mainnet | `eip155:1370` |
+| Rayls Mainnet | `eip155:72957` |
+| Reactive Mainnet | `eip155:1597` |
+| Realio | `eip155:3301` |
+| Redbelly Network Mainnet | `eip155:151` |
+| REI Network | `eip155:47805` |
+| Reya Network | `eip155:1729` |
+| Ri-Nn Chain | `eip155:209` |
+| RISE | `eip155:4153` |
+| River | `eip155:550` |
+| Robinhood Chain | `eip155:4663` |
+| Rollux Mainnet | `eip155:570` |
+| Rome Rubicon Mainnet | `eip155:7531` |
+| Rootstock Mainnet | `eip155:30` |
+| Safe(AnWang) Mainnet | `eip155:6666665` |
+| SagaEVM | `eip155:5464` |
+| SCDO Shard0 | `eip155:5680` |
+| SciMatic | `eip155:481` |
+| Scolcoin Mainnet | `eip155:65450` |
+| Scroll | `eip155:534352` |
+| Sei Network | `eip155:1329` |
+| SELEMAN Chain | `eip155:73571` |
+| Selendra Network Mainnet | `eip155:1961` |
+| Settlus | `eip155:5371` |
+| Seven Chain | `eip155:70007` |
+| SGA Chain | `eip155:20260` |
+| Shape | `eip155:360` |
+| Shardeum | `eip155:8118` |
+| Shibarium | `eip155:109` |
+| Shido Network | `eip155:9008` |
+| Shyft Mainnet | `eip155:7341` |
+| Sidra Chain | `eip155:97453` |
+| Silicon zkEVM | `eip155:2355` |
+| SKALE Base | `eip155:1187947933` |
+| SKALE Calypso Hub | `eip155:1564830818` |
+| SKALE Europa Hub | `eip155:2046399126` |
+| SKALE Nebula Hub | `eip155:1482601649` |
+| SKALE Titan Hub | `eip155:1350216234` |
+| SkyX Network | `eip155:7599` |
+| Smart Bitcoin Cash | `eip155:10000` |
+| Smart Technology Chain Mainnet | `eip155:19518` |
+| Somnia Mainnet | `eip155:5031` |
+| Soneium | `eip155:1868` |
+| Songbird Canary-Network | `eip155:19` |
+| Sonic Mainnet | `eip155:146` |
+| Splendor Mainnet | `eip155:2691` |
+| SRC Chain | `eip155:5291` |
+| Stable Mainnet | `eip155:988` |
+| Stapleport | `eip155:78753` |
+| SteemVM | `eip155:81630` |
+| STO Chain | `eip155:1306` |
+| Storagechain Mainnet | `eip155:8726` |
+| STRATO | `eip155:123354377739506` |
+| StreamChain | `eip155:250611` |
+| StreetDog Chain | `eip155:77778` |
+| Studio Blockchain Mainnet | `eip155:240241` |
+| Subtensor EVM | `eip155:964` |
+| SuperAIChain Mainnet | `eip155:19998` |
+| Swan Chain Mainnet | `eip155:254` |
+| Swisstronik Mainnet | `eip155:1848` |
+| SWSS Chain | `eip155:122605` |
+| SX Rollup | `eip155:4162` |
+| Symbiosis | `eip155:13863860` |
+| Syscoin Mainnet | `eip155:57` |
+| TAC Mainnet | `eip155:239` |
+| Taiko | `eip155:167000` |
+| Tajir Chain | `eip155:3377` |
+| TBSI Mainnet | `eip155:1707` |
+| Tea Mainnet | `eip155:6122` |
+| Telos EVM Mainnet | `eip155:40` |
+| Tempo Mainnet Presto | `eip155:4217` |
+| ThaiChain 2.0 ThaiFi | `eip155:17` |
+| Theta Mainnet | `eip155:361` |
+| Thinkium Mainnet Chain 1 | `eip155:70001` |
+| Thinkium Mainnet Chain 103 | `eip155:70103` |
+| Thinkium Mainnet Chain 2 | `eip155:70002` |
+| TOP Mainnet EVM | `eip155:980` |
+| TPIX Chain | `eip155:4289` |
+| Tranched Mainnet | `eip155:743` |
+| Transparency Solution | `eip155:179170` |
+| TrustBitcoin Mainnet | `eip155:10791` |
+| TSX Bastion | `eip155:454` |
+| TSX Horizon | `eip155:455` |
+| TTcoin Smart Chain Mainnet | `eip155:330844` |
+| Turbo | `eip155:1313161567` |
+| TurkChain | `eip155:1919` |
+| Tuxappcoin | `eip155:1313161573` |
+| TWIX Mainnet | `eip155:1415006552` |
+| U2U Solaris Mainnet | `eip155:39` |
+| Ultra EVM Network | `eip155:19991` |
+| Ultron Mainnet | `eip155:1231` |
+| Unichain | `eip155:130` |
+| Unique | `eip155:8880` |
+| Unit Zero Mainnet | `eip155:88811` |
+| UnyKorn Record Chain | `eip155:37332` |
+| Uptick Mainnet | `eip155:117` |
+| ValueChain | `eip155:286623` |
+| VALYGO NFT | `eip155:7773777` |
+| VALYGO Smartchain | `eip155:7771777` |
+| Vana | `eip155:1480` |
+| Vcitychain Mainnet | `eip155:20250825` |
+| VELO Labs Mainnet | `eip155:56789` |
+| VERY Mainnet | `eip155:4613` |
+| Vexanium Mainnet | `eip155:6736` |
+| Viction | `eip155:88` |
+| VinuChain | `eip155:207` |
+| VirBiCoin | `eip155:329` |
+| Vitreus Mainnet | `eip155:1943` |
+| Vordium | `eip155:101101` |
+| Vyvo Smart Chain | `eip155:8889` |
+| WABA Chain Mainnet | `eip155:327126` |
+| Wanchain | `eip155:888` |
+| WANNA Chain | `eip155:787878` |
+| Waterfall Network | `eip155:181` |
+| WCAHT | `eip155:7789` |
+| WebChain ETK | `eip155:1000001` |
+| Wegochain Rubidium Mainnet | `eip155:5869` |
+| WEMIX3.0 Mainnet | `eip155:1111` |
+| Westend Asset Hub | `eip155:420420421` |
+| Whitechain | `eip155:1875` |
+| World Chain | `eip155:480` |
+| WorldEcoMoney | `eip155:315` |
+| WorldLand Mainnet | `eip155:103` |
+| WorldMobileChain-Mainnet | `eip155:869` |
+| X Layer Mainnet | `eip155:196` |
+| Xai Mainnet | `eip155:660279` |
+| XCAP | `eip155:9322252` |
+| XDC Network | `eip155:50` |
+| Xertra Mainnet | `eip155:105105` |
+| XGR Mainnet | `eip155:1643` |
+| XO Market | `eip155:3223` |
+| Xphere Mainnet | `eip155:20250217` |
+| XRPL EVM Sidechain | `eip155:1440000` |
+| XT Smart Chain Mainnet | `eip155:520` |
+| YoChain | `eip155:9009` |
+| Yominet | `eip155:428962654539583` |
+| YuanChain Mainnet | `eip155:3999` |
+| Zagros Mainnet | `eip155:21072026` |
+| Zeniq | `eip155:383414847825` |
+| ZetaChain Mainnet | `eip155:7000` |
+| ZETAPHY | `eip155:3659` |
+| ZEUS Mainnet | `eip155:34504` |
+| ZIGChain | `eip155:944` |
+| Zilliqa 2 | `eip155:32769` |
+| Zircuit Mainnet | `eip155:48900` |
+| ZKFair Mainnet | `eip155:42766` |
+| zkLink Nova Mainnet | `eip155:810180` |
+| zkSync Mainnet | `eip155:324` |
+| Zora | `eip155:7777777` |
+
+</Accordion>
+<Accordion title="Solana: 1 chain">
+
+| Chain | ID |
+| --- | --- |
+| Solana Mainnet | `solana:solana-mainnet` |
+
+</Accordion>
+<Accordion title="Bitcoin: 1 chain">
+
+| Chain | ID |
+| --- | --- |
+| Bitcoin | `bip122:bitcoin-mainnet` |
+
+</Accordion>
+<Accordion title="Cosmos: 226 chains">
+
+| Chain | ID |
+| --- | --- |
+| Aaron Network | `cosmos:aaronetwork` |
+| Agoric | `cosmos:agoric-3` |
+| AIOZ Network | `cosmos:aioz_168-1` |
+| Akash | `cosmos:akashnet-2` |
+| Allora | `cosmos:allora-mainnet-1` |
+| Althea | `cosmos:althea_258432-1` |
+| Amitis Network | `cosmos:amitis-network` |
+| Archway | `cosmos:archway-1` |
+| Arkeo | `cosmos:arkeo-main-v1` |
+| Arkhadian | `cosmos:arkh` |
+| AssetMantle | `cosmos:mantle-1` |
+| AtomOne | `cosmos:atomone-1` |
+| Aura Network | `cosmos:aura_6322-2` |
+| Axelar | `cosmos:axelar-dojo-1` |
+| Axiome | `cosmos:axiome-1` |
+| Axone | `cosmos:axone-1` |
+| Babylon Genesis | `cosmos:bbn-1` |
+| Band Protocol | `cosmos:laozi-mainnet` |
+| BeeZee | `cosmos:beezee-1` |
+| BitBadges | `cosmos:bitbadges-1` |
+| BitCanna | `cosmos:bitcanna-1` |
+| BitSong | `cosmos:bitsong-2b` |
+| Bitway | `cosmos:bitway-1` |
+| Blakiston | `cosmos:blakiston` |
+| BLG24 | `cosmos:BLG24` |
+| Blockmaze | `cosmos:blockmaze_6165-1` |
+| BlockX | `cosmos:blockx_19191-1` |
+| Bluechip | `cosmos:bluechip-3` |
+| Bluzelle | `cosmos:bluzelle-9` |
+| Bouachain | `cosmos:bouachain` |
+| BuyCex Infinity Chain | `cosmos:bcx_323-1` |
+| C4E | `cosmos:perun-1` |
+| Canto | `cosmos:canto_7700-1` |
+| Carbon | `cosmos:carbon-1` |
+| Celestia | `cosmos:celestia` |
+| Cheqd | `cosmos:cheqd-mainnet-1` |
+| Chihuahua | `cosmos:chihuahua-1` |
+| Chimba | `cosmos:chimba` |
+| Cifer | `cosmos:cifer-2` |
+| CNHO Stables | `cosmos:cnho_stables-1` |
+| Commercio.network | `cosmos:commercio-3` |
+| ConsciousDAO | `cosmos:cvn_2032-1` |
+| CONX | `cosmos:dimension_37-1` |
+| Cosmos Hub | `cosmos:cosmoshub-4` |
+| COSS | `cosmos:coss-1` |
+| Crescent | `cosmos:crescent-1` |
+| Cronos | `cosmos:cronosmainnet_25-1` |
+| Cronos POS Chain | `cosmos:crypto-org-chain-mainnet-1` |
+| Cysic | `cosmos:cysicmint_4399-1` |
+| DChat | `cosmos:messaging` |
+| Decentr | `cosmos:mainnet-3` |
+| Desmos | `cosmos:desmos-mainnet` |
+| Divine | `cosmos:divine-1` |
+| Dora Vota | `cosmos:vota-ash` |
+| dYdX Protocol | `cosmos:dydx-mainnet-1` |
+| Dymension Hub | `cosmos:dymension_1100-1` |
+| Echelon | `cosmos:echelon_3000-3` |
+| EmpowerChain | `cosmos:empowerchain-1` |
+| EncryptLock | `cosmos:encryptlock-1` |
+| Epix | `cosmos:epix_1916-1` |
+| Ethos | `cosmos:ethos_7003-1` |
+| fandomChain | `cosmos:fandomChain` |
+| Fetch.ai | `cosmos:fetchhub-4` |
+| Finschia | `cosmos:finschia-2` |
+| FIRMACHAIN | `cosmos:colosseum-1` |
+| furya | `cosmos:furya-1` |
+| Galaxy | `cosmos:galaxy-1` |
+| GenesisL1 | `cosmos:genesis_29-2` |
+| GGEZ1 Chain | `cosmos:ggezchain` |
+| Gitopia | `cosmos:gitopia` |
+| Gnodi | `cosmos:gnodi` |
+| Gonka | `cosmos:gonka-mainnet` |
+| GovGen | `cosmos:govgen-1` |
+| Gravity Bridge | `cosmos:gravity-bridge-3` |
+| Haqq Network | `cosmos:haqq_11235-1` |
+| HazinaChain | `cosmos:hazinachain-1` |
+| HeliChain | `cosmos:helichain` |
+| Highbury | `cosmos:highbury_710-1` |
+| Hipercapital Finance | `cosmos:hipcf_7777-1` |
+| Hippo Protocol | `cosmos:hippo-protocol-1` |
+| Humans.ai | `cosmos:humans_1089-1` |
+| HyveChain | `cosmos:hyve_7847-1` |
+| IDEP | `cosmos:Antora` |
+| Impact Hub | `cosmos:ixo-5` |
+| Imversed | `cosmos:imversed_5555555-1` |
+| Initia | `cosmos:interwoven-1` |
+| Injective | `cosmos:injective-1` |
+| Intento | `cosmos:intento-1` |
+| IRISnet | `cosmos:irishub-2` |
+| Jackal | `cosmos:jackal-1` |
+| Joltify | `cosmos:joltify_1729-1` |
+| Juno | `cosmos:juno-1` |
+| Kava | `cosmos:kava_2222-10` |
+| KiiChain | `cosmos:kiichain_1783-1` |
+| Kima Network | `cosmos:kima_network` |
+| Konstellation | `cosmos:darchub` |
+| Kopi | `cosmos:luwak-1` |
+| KRIPTON | `cosmos:kripton-1` |
+| Kudora | `cosmos:kudora_12000-1` |
+| Kujira | `cosmos:kaiyo-1` |
+| KYVE | `cosmos:kyve-1` |
+| Lava | `cosmos:lava-mainnet-1` |
+| lefeef | `cosmos:lefeef-mainnet` |
+| LikeCoin | `cosmos:likecoin-mainnet-2` |
+| Logos | `cosmos:logos_7002-1` |
+| Lombard Ledger | `cosmos:ledger-mainnet-1` |
+| Loop | `cosmos:loop-1` |
+| Lorenzo Protocol | `cosmos:lorenzo_8329-1` |
+| Loyal | `cosmos:loyal-main-02` |
+| LTRST Chain | `cosmos:ltrst-chain-1` |
+| Lum Network | `cosmos:lum-network-1` |
+| Lumen | `cosmos:lumen` |
+| Lumera | `cosmos:lumera-mainnet-1` |
+| LumiWave Protocol | `cosmos:lumiwaveprotocol` |
+| LUXA Network | `cosmos:luxa-1` |
+| Mande Network | `cosmos:mande_18071918-1` |
+| Manifest | `cosmos:manifest-ledger-mainnet` |
+| MANTRA | `cosmos:mantra-1` |
+| Maya Protocol | `cosmos:mayachain-mainnet-v1` |
+| Medas Digital Network | `cosmos:medasdigital-2` |
+| Medibloc | `cosmos:panacea-3` |
+| MEME | `cosmos:meme-1` |
+| Migaloo | `cosmos:migaloo-1` |
+| Mirage | `cosmos:mirage-1` |
+| Mises | `cosmos:mainnet` |
+| mtgbp | `cosmos:mtgbp-1` |
+| MuCoin | `cosmos:mucoin-1` |
+| Mun | `cosmos:mun-1` |
+| Mythos | `cosmos:mythos_7001-1` |
+| Neutaro | `cosmos:Neutaro-1` |
+| Neutron | `cosmos:neutron-1` |
+| NeutronX | `cosmos:neutronx-1` |
+| Nibiru | `cosmos:cataclysm-1` |
+| Nim Network | `cosmos:nim_1122-1` |
+| Noble | `cosmos:noble-1` |
+| Nolus | `cosmos:pirin-1` |
+| Nomic | `cosmos:nomic-stakenet-3` |
+| NVNM Chain | `cosmos:nvnm-1` |
+| Nym | `cosmos:nyx` |
+| Octa | `cosmos:octa` |
+| OKExChain | `cosmos:exchain-66` |
+| OPCT Chain | `cosmos:opct_1` |
+| Optio | `cosmos:optio` |
+| Oraichain | `cosmos:Oraichain` |
+| Osmosis | `cosmos:osmosis-1` |
+| Ozone | `cosmos:os_10121-1` |
+| Paloma | `cosmos:tumbler` |
+| Passage | `cosmos:passage-2` |
+| Paxi | `cosmos:paxi-mainnet` |
+| Persistence | `cosmos:core-1` |
+| Picasso | `cosmos:centauri-1` |
+| Planq | `cosmos:planq_7070-2` |
+| Pocket Network | `cosmos:pocket` |
+| Point Network | `cosmos:point_10687-1` |
+| Provenance | `cosmos:pio-mainnet-1` |
+| Pundi X Chain | `cosmos:PUNDIX` |
+| Pylons | `cosmos:pylons-mainnet-1` |
+| QIE | `cosmos:qie_1990-1` |
+| QoreChain | `cosmos:qorechain-vladi` |
+| Quantum Financial Systems | `cosmos:qfs-1` |
+| Qubetics | `cosmos:qubetics_9030-1` |
+| Quicksilver | `cosmos:quicksilver-2` |
+| Qwoyn | `cosmos:qwoyn-1` |
+| Realio Network | `cosmos:realionetwork_3301-1` |
+| Regen | `cosmos:regen-1` |
+| Rizon | `cosmos:titan-1` |
+| Rubin | `cosmos:ritbit-mainnet` |
+| Safrochain | `cosmos:safrochain-1` |
+| Saga | `cosmos:ssc-1` |
+| Scorum Network | `cosmos:scorum-1` |
+| Secret Network | `cosmos:secret-4` |
+| SEDA | `cosmos:seda-1` |
+| Sei | `cosmos:pacific-1` |
+| Self Chain | `cosmos:self-1` |
+| Sentinel | `cosmos:sentinelhub-2` |
+| SGE | `cosmos:sgenet-1` |
+| Shareledger | `cosmos:ShareRing-VoyagerNet` |
+| Shentu | `cosmos:shentu-2.2` |
+| Shido | `cosmos:shido_9008-1` |
+| Side Chain | `cosmos:sidechain-1` |
+| Sifchain | `cosmos:sifchain-1` |
+| SIX Protocol | `cosmos:sixnet` |
+| Sommelier | `cosmos:sommelier-3` |
+| Source | `cosmos:source-1` |
+| Sovren | `cosmos:sovr-1` |
+| SteemVM | `cosmos:SteemVM-Manaslu-81630` |
+| STO Chain | `cosmos:stoc` |
+| Stratos | `cosmos:stratos-1` |
+| Stride | `cosmos:stride-1` |
+| Sunrise | `cosmos:sunrise-1` |
+| Synternet | `cosmos:synternet-1` |
+| TAC | `cosmos:tacchain_239-1` |
+| TAIL Network | `cosmos:tail-1` |
+| TakeTitan | `cosmos:taketitan-1` |
+| TatCoin | `cosmos:tat-1` |
+| Tenet | `cosmos:tenet_1559-1` |
+| Teritori | `cosmos:teritori-1` |
+| Terp-Network | `cosmos:morocco-1` |
+| Terra | `cosmos:phoenix-1` |
+| Terra Classic | `cosmos:columbus-5` |
+| The Jay Network | `cosmos:thejaynetwork` |
+| THORChain | `cosmos:thorchain-1` |
+| Titan | `cosmos:titan_18888-1` |
+| Turkchain | `cosmos:1919` |
+| TX | `cosmos:coreum-mainnet-1` |
+| Unicorn | `cosmos:unicorn-420` |
+| Unification | `cosmos:FUND-MainNet-2` |
+| Union | `cosmos:union-1` |
+| UnUniFi | `cosmos:ununifi-beta-v1` |
+| Uptick | `cosmos:uptick_117-1` |
+| Vector | `cosmos:vector-1` |
+| Verona | `cosmos:xion-mainnet-1` |
+| Warden | `cosmos:warden_8765-1` |
+| WoloChain | `cosmos:wolo-1` |
+| Wormhole Gateway | `cosmos:wormchain` |
+| WPD Mainnet | `cosmos:wpd-mainnet-1` |
+| wpd-l2a-mainnet-1 | `cosmos:wpd-l2a-mainnet-1` |
+| XarChain Coral | `cosmos:xarchain` |
+| XPEX | `cosmos:xpex-2` |
+| XRPL EVM | `cosmos:xrplevm_1440000-1` |
+| Xyra Chain | `cosmos:xyra-2` |
+| Zenrock Mainnet | `cosmos:diamond-1` |
+| Zerone | `cosmos:zerone-1` |
+| ZetaChain | `cosmos:zetachain_7000-1` |
+| ZETAPHY | `cosmos:zetaphy_3659-1` |
+| ZIGChain | `cosmos:zigchain-1` |
+
+</Accordion>
+## Finding a token's ID
+
+A token's ID is its key in our registry: the contract address on EVM chains, the mint on Solana, and the bank denom on Cosmos chains, including `ibc/` and `factory/` denoms. Each chain's native coin has its own name: `wei` on EVM chains, `lamport` on Solana and `sat` on Bitcoin.
+
+Ask the registry for the chain and read the keys of `data.assets`. Each one has its `symbol` and its decimals in `exponent`.
+
+```bash
+curl "https://registry.orchestralabs.org/chains?chainId=osmosis-1&network=mainnet"
+```
+
+```json
+{
+  "success": true,
+  "data": {
+    "chain_id": "osmosis-1",
+    "chain_type": "cosmos",
+    "assets": {
+      "uosmo": { "symbol": "OSMO", "exponent": 6 }
+    }
+  }
+}
+```
+
+The response is trimmed here. Solana's is large, at over 7 MB, so filter it on your side. When a chain ID belongs to two families, like `1919`, add `chain_type`: `eip155`, `svm` for Solana, `bip122` or `cosmos`. We only route tokens with no `status`, or a `status` of `live`.
+
+Send the ID as `fromToken` or `toToken`. We match EVM addresses in any case. Symbols work as a shortcut, but when a chain lists several tokens with one symbol, such as the USDCs on Osmosis, send the exact ID so you get the one you mean. A token object with `denom` and `chainId` is exact too.
+
+## Major tokens
+
+There are too many tokens to list, so here are the main ones on the biggest chains. Amounts are in base units, so mind the decimals. USDC and USDT on BNB Smart Chain have 18.
+
+| Chain | Token | ID | Decimals |
+| --- | --- | --- | --- |
+| Ethereum | ETH | `wei` | 18 |
+| Ethereum | USDC | `0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48` | 6 |
+| Ethereum | USDT | `0xdac17f958d2ee523a2206206994597c13d831ec7` | 6 |
+| BNB Smart Chain | BNB | `wei` | 18 |
+| BNB Smart Chain | USDC | `0x8AC76a51cc950d9822D68b83fE1Ad97B32Cd580d` | 18 |
+| BNB Smart Chain | USDT | `0x55d398326f99059fF775485246999027B3197955` | 18 |
+| Base | ETH | `wei` | 18 |
+| Base | USDC | `0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913` | 6 |
+| Base | USDT | `0xfde4c96c8593536e31f229ea8f37b2ada2699bb2` | 6 |
+| Arbitrum One | ETH | `wei` | 18 |
+| Arbitrum One | USDC | `0xaf88d065e77c8cC2239327C5EDb3A432268e5831` | 6 |
+| Arbitrum One | USDT | `0xFd086bC7CD5C481DCC9C85ebE478A1C0b69FCbb9` | 6 |
+| Polygon | POL | `wei` | 18 |
+| Polygon | USDC | `0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359` | 6 |
+| Polygon | USDT | `0xc2132D05D31c914a87C6611C10748AEb04B58e8F` | 6 |
+| Solana | SOL | `lamport` | 9 |
+| Solana | USDC | `EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v` | 6 |
+| Solana | USDT | `Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB` | 6 |
+| Bitcoin | BTC | `sat` | 8 |
+| Osmosis | OSMO | `uosmo` | 6 |
+| Osmosis | ATOM | `ibc/27394FB092D2ECCD56123C74F36E4C1F926001CEADA9CA97EA622B25F41E5EB2` | 6 |
+| Cosmos Hub | ATOM | `uatom` | 6 |
+| Injective | INJ | `inj` | 18 |
+| Injective | USDT | `peggy0xdAC17F958D2ee523a2206206994597C13D831ec7` | 6 |
+| Neutron | NTRN | `untrn` | 6 |
+| Noble | USDC.n | `uusdc` | 6 |
+
+Osmosis lists several USDCs, bridged from Noble, Axelar, Gravity Bridge and Wormhole, plus an alloyed one, so pick its exact denom from the registry.
+
+<Warning>
+  Noble USDC (USDC.n), on Noble and as an IBC token on other chains, stops being routed on 5 January 2027, a week before Circle pauses it on 12 January 2027.
+</Warning>

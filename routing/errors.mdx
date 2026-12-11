@@ -27,11 +27,11 @@ A few failures still come back as 200, with `success` false: a failed broadcast 
 
 | Code | HTTP | Meaning | What to do |
 | --- | --- | --- | --- |
-| `INVALID_AMOUNT` | 400 | A field is missing or malformed. Despite its name, this covers any bad field, not only amounts, and an amount below the dust threshold. | Fix the request. `error` names the field. |
+| `INVALID_AMOUNT` | 400 | A field is missing or malformed. Despite its name, it covers any bad field, along with an amount outside [our limits](/routing/reference/limits#amounts). | Fix the request. `error` names the field. |
 | `INVALID_ADDRESS` | 400 | An address doesn't match its chain, or a cross-ecosystem route has no `receiverAddress`. | Fix the address. |
 | `INVALID_FEE_LEVEL` | 400 | `feeLevel` isn't `low`, `average` or `high`. This body has no `details`. | Fix or leave out `feeLevel`. |
 | `NO_ROUTE_FOUND` | 404 | A token isn't known, a token is no longer supported, or no route exists. | Check the chain and token. |
-| `SOURCE_NOT_IN_GRAPH` | 404 | The source token isn't in the routing graph. | Check `fromChain` and `fromToken`. |
+| `SOURCE_NOT_IN_GRAPH` | 404 | The source token isn't in the routing graph. | Check `fromChain` and `fromToken` against [Supported chains and tokens](/routing/reference/supported-chains). |
 | `DESTINATION_NOT_IN_GRAPH` | 404 | The destination token isn't in the routing graph. | Check `toChain` and `toToken`. |
 | `NO_BRIDGE_PATH` | 404 | No bridge or IBC path connects the two. | Try another token or chain. |
 | `MAX_HOPS_EXCEEDED` | 404 | Every route needs more steps than `maxHops`. | Raise `maxHops` or route through a common token. |
@@ -53,12 +53,14 @@ A few failures still come back as 200, with `success` false: a failed broadcast 
 | HTTP | Body | Meaning |
 | --- | --- | --- |
 | 400 | `error` "Bad request", `message` "Malformed JSON" | The body isn't valid JSON. |
-| 401 | `success` false, `error` | A signed proof is missing or invalid. See [Access and headers](/routing/access). |
+| 401 | `success` false, `error` | A signed proof is missing or invalid. See [Signed proofs](/routing/guides/signed-proofs). |
 | 404 | `error` "Not found" | No such endpoint. |
 | 409 | `success` false, `error` | A fee retry that isn't awaiting a signature. |
 | 413 | `error` "Payload too large" | The body is over 50 KB. |
-| 426 | `code` "UPDATE_REQUIRED", `minimum`, `storeUrl` | Only when Aria's version headers are sent with an old version. |
 | 429 | `error` "Too Many Requests", `message`, `retryAfter` | Rate limit reached. See [Rate limits](/routing/rate-limits). |
 | 500 | `success` false, `error` | Some tracking endpoints, on an unexpected failure. |
-| 502 | `success` false, `error` | A bridge's status service could not be read. |
 | 503 | Health body | The routing graph is still being built after a restart. |
+
+## Still stuck
+
+If a route's stuck and its progress doesn't tell you what to do, email us its route id. See [Status and support](/routing/reference/status-and-support).

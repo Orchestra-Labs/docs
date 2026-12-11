@@ -5,33 +5,45 @@ description: "Pair your own WalletConnect v2 sign client with the Aria extension
 
 ## Overview
 
-Most dApps reach the Aria extension through its injected providers: `window.aria` and `window.keplr` for Cosmos, EIP-6963 and `window.ethereum` for EVM, the Wallet Standard for Solana, and `window.aria.bitcoin` for Bitcoin. For a normal connection, use those, and that includes going through cosmos-kit (see [Using cosmos-kit](/aria/developers/integration#using-cosmos-kit)).
+Most dApps reach the Aria extension through its injected providers, and for a normal connection that's what you want. [Connect](/aria/developers/connect) covers them.
 
-WalletConnect v2 is for when your dApp wants a WalletConnect session with the extension. You'll need one to use the [Aria AI methods](/aria/developers/ai-for-dapps), since they only travel over WalletConnect.
+WalletConnect v2 is for when your dApp wants a WalletConnect session with the extension. You'll need one for the [Aria AI methods](/aria/developers/ai-for-dapps), since they only travel over WalletConnect.
 
 There's no screen in the extension to scan or paste a WalletConnect link, so your page hands it the pairing URI with `window.aria.connect(uri)`.
 
-<Note>
-  We're working on a mobile app, and it'll connect to dApps over WalletConnect.
-</Note>
+```mermaid
+sequenceDiagram
+    participant D as Your dApp
+    participant R as WalletConnect relay
+    participant A as Aria
+    participant U as Your user
+    D->>R: client.connect() creates the pairing
+    R-->>D: uri, approval()
+    D->>A: window.aria.connect(uri)
+    A-->>D: resolves at once
+    A->>U: Requesting Connection screen
+    U->>A: Approve
+    A->>R: Session approved
+    R-->>D: approval() resolves with the session
+```
 
 ## What Aria approves
 
-Aria approves any chain in its registry that your proposal asks for, at the wallet's network level (mainnet or testnet), even chains your user hasn't turned on in the wallet. Put your chains and methods in `optionalNamespaces`.
+Aria approves any chain in its registry that your proposal asks for, even chains your users haven't turned on in the wallet. It approves the chains of whichever network the wallet's on, mainnet or testnet. Put your chains and methods in `optionalNamespaces`.
 
 | Namespace | Methods |
 | --- | --- |
-| `cosmos` | `cosmos_signDirect`, `cosmos_signAmino`, `cosmos_getAccounts`, and the Aria AI methods |
 | `eip155` | `eth_sendTransaction`, `eth_signTransaction`, `personal_sign`, `eth_signTypedData_v4`, `eth_accounts`, `eth_requestAccounts`, `wallet_switchEthereumChain`, `wallet_addEthereumChain` |
 | `solana` | `solana_signTransaction`, `solana_signAllTransactions`, `solana_signMessage`, `solana_signAndSendTransaction`, `solana_getAccounts`, `solana_requestAccounts` |
+| `cosmos` | `cosmos_signDirect`, `cosmos_signAmino`, `cosmos_getAccounts`, and the Aria AI methods |
 
 Signing methods open Aria's signing screen, and the account and chain methods answer without one. You can name Solana chains by genesis hash (`solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp`) or by cluster (`solana:mainnet`).
 
-Every namespace has the same two events, `accountsChanged` and `chainChanged`. When your user switches wallets in Aria, the session moves to the new wallet's accounts and `accountsChanged` fires on each chain. If your app refuses the update, Aria ends the session and your user has to reconnect.
+Every namespace has the same two events, `accountsChanged` and `chainChanged`. When your users switch wallets in Aria, the session moves to the new wallet's accounts and `accountsChanged` fires on each chain. If your app refuses the update, Aria ends the session and your users have to reconnect.
 
 ## Connecting
 
-Create the pairing URI with your own sign client, then hand it to the extension. Aria opens its WalletConnect screen with the URI filled in, and your user approves the session there. [Connecting to sites](/aria/connecting-to-sites#walletconnect-connections) shows what's on that screen.
+Create the pairing URI with your own sign client, then hand it to the extension. Aria opens its WalletConnect screen with the URI filled in, and your users approve the session there. [Connecting to sites](/aria/connecting-to-sites#walletconnect-connections) shows what's on that screen.
 
 ```javascript
 import SignClient from "@walletconnect/sign-client";
@@ -59,7 +71,7 @@ const { uri, approval } = await client.connect({
 // Opens Aria's pairing screen with the URI filled in
 await window.aria.connect(uri);
 
-// Resolves when the user approves the session in Aria
+// Resolves when your users approve the session in Aria
 const session = await approval();
 ```
 
@@ -67,4 +79,4 @@ const session = await approval();
   `window.aria.connect()` resolves as soon as it's asked Aria to open the screen, which is before the session's approved. Wait for your sign client's `approval()`.
 </Note>
 
-Aria answers your session's requests while its window is open, so ask your user to keep it open while your app's sending them.
+Aria answers your session's requests while its window is open, so ask your users to keep it open while your app's sending them.

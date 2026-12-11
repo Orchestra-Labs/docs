@@ -1,0 +1,217 @@
+---
+title: "Cosmos"
+description: "Connect a Cosmos dApp to Aria through window.aria, Keplr's API, cosmos-kit or CosmJS."
+---
+
+## Overview
+
+On Cosmos, Aria is `window.aria`, and it follows Keplr's provider API. If you wrote your integration for Keplr, it works with Aria.
+
+```javascript
+await window.aria.enable("cosmoshub-4");
+
+const key = await window.aria.getKey("cosmoshub-4");
+console.log(key.bech32Address); // cosmos1...
+```
+
+## Connecting
+
+`enable()` asks for access to one or more chains. [Connect](/aria/developers/connect#one-approval-per-site) covers when your users see a screen. `enable()` doesn't check that the chains exist.
+
+`getKey()` returns your users' key on a chain:
+
+```javascript
+const key = await window.aria.getKey("cosmoshub-4");
+// {
+//   name: "Aria",                 // the active wallet's name, as your user set it
+//   algo: "secp256k1",            // or "ethsecp256k1" on Ethereum-key chains
+//   pubKey: Uint8Array,           // raw public key bytes
+//   address: Uint8Array,          // the raw bytes bech32Address encodes, as Keplr returns them
+//   bech32Address: "cosmos1...",
+//   isNanoLedger: false
+// }
+```
+
+It works for any chain in Aria's registry, whether or not your users have turned it on in the wallet, and for chains your site added with `addChain()`. If your site isn't approved yet, it asks to connect, the same as `enable()`.
+
+You can enable several chains in one call. Each one gets its own address from the same recovery phrase:
+
+```javascript
+await window.aria.enable(["cosmoshub-4", "osmosis-1"]);
+
+const cosmosKey = await window.aria.getKey("cosmoshub-4");   // cosmos1...
+const osmosisKey = await window.aria.getKey("osmosis-1");    // osmo1..., the same key
+```
+
+## Keplr compatibility
+
+When Keplr isn't installed, Aria answers on `window.keplr` too.
+
+```javascript
+// Always Aria
+await window.aria.enable("cosmoshub-4");
+
+// Aria only when no other wallet holds window.keplr
+await window.keplr.enable("cosmoshub-4");
+
+// Whether window.keplr is Aria
+const keplrIsAria = Boolean(window.aria) && window.keplr === window.aria;
+```
+
+`window.aria` always points to Aria and nothing can replace it. Aria only takes `window.keplr` when no other wallet holds it, and leaves it replaceable, so if your users have Keplr installed, `window.keplr` is Keplr. Offer Aria as its own choice through `window.aria`.
+
+## cosmos-kit
+
+cosmos-kit's `@cosmos-kit/aria-extension` adapter connects through `window.aria`:
+
+```bash
+npm install @cosmos-kit/react @cosmos-kit/aria-extension chain-registry
+```
+
+```javascript
+import { ChainProvider, useChain } from "@cosmos-kit/react";
+import { wallets as ariaWallets } from "@cosmos-kit/aria-extension";
+import { chains, assets } from "chain-registry";
+
+function App() {
+  return (
+    <ChainProvider chains={chains} assetLists={assets} wallets={[...ariaWallets]}>
+      <ConnectButton />
+    </ChainProvider>
+  );
+}
+
+function ConnectButton() {
+  const { connect, address, isWalletConnected, getSigningStargateClient } = useChain("cosmoshub");
+
+  if (!isWalletConnected) {
+    return <button onClick={connect}>Connect Wallet</button>;
+  }
+
+  const send = async () => {
+    const client = await getSigningStargateClient();
+    await client.sendTokens(address, "cosmos1recipient...", [{ denom: "uatom", amount: "1000000" }], "auto");
+  };
+
+  return <button onClick={send}>Send 1 ATOM</button>;
+}
+```
+
+## CosmJS
+
+Aria hands CosmJS an offline signer, so CosmJS asks Aria for each signature and never sees the keys.
+
+```javascript
+import { SigningStargateClient, coins } from "@cosmjs/stargate";
+
+const chainId = "cosmoshub-4";
+await window.aria.enable(chainId);
+
+const signer = await window.aria.getOfflineSignerAuto(chainId);
+const [account] = await signer.getAccounts();
+
+const client = await SigningStargateClient.connectWithSigner("https://rpc.cosmos.network", signer);
+const fee = { amount: coins(5000, "uatom"), gas: "200000" };
+
+await client.sendTokens(account.address, "cosmos1recipient...", coins(1000000, "uatom"), fee);
+await client.delegateTokens(account.address, "cosmosvaloper1...", coins(1000000, "uatom")[0], fee);
+```
+
+For CosmWasm contracts, pass the same signer to `SigningCosmWasmClient.connectWithSigner()` from `@cosmjs/cosmwasm-stargate`.
+
+There are three signers, the same as Keplr's:
+
+| Method | Signs with |
+| --- | --- |
+| `getOfflineSigner(chainId)` | Amino and Direct |
+| `getOfflineSignerOnlyAmino(chainId)` | Amino only, so CosmJS uses Amino |
+| `getOfflineSignerAuto(chainId)` | A promise of the signer: Amino only when the active wallet is a Ledger, otherwise both |
+
+<Note>
+  The RPC endpoint has to belong to the chain you enabled. If a sign doc names a different chain, Aria won't sign it.
+</Note>
+
+## Adding a chain
+
+If your chain is a Cosmos SDK chain that isn't in Aria's registry, add it with `addChain()`, using Keplr's ChainInfo format.
+
+- Your site has to be connected first, so call `enable()` before `addChain()`.
+- If the chain's already in Aria's registry, `addChain()` succeeds and changes nothing. A site can't replace a registry chain's RPCs, keys or fees.
+- For any other chain, your users get an **Add Network** screen showing the chain ID, RPC and REST you sent. If they reject it, the call throws `User rejected adding the network`.
+- Once they approve, the chain's saved for your site only. Other sites can't use it, and it won't show up in your users' chain list in the wallet.
+
+Call `enable()`, then `addChain()`, then `getKey()`. `addChain()` succeeds quietly when the chain's in the registry or your site has already added the same ChainInfo, so this order is safe on every visit.
+
+```javascript
+const chainId = "mychain-1";
+
+await window.aria.enable(chainId);
+
+await window.aria.addChain({
+  chainId,
+  chainName: "My Chain",
+  rpc: "https://rpc.mychain.example",
+  rest: "https://api.mychain.example",
+  bip44: { coinType: 118 },
+  bech32Config: {
+    bech32PrefixAccAddr: "mychain",
+    bech32PrefixAccPub: "mychainpub",
+    bech32PrefixValAddr: "mychainvaloper",
+    bech32PrefixValPub: "mychainvaloperpub",
+    bech32PrefixConsAddr: "mychainvalcons",
+    bech32PrefixConsPub: "mychainvalconspub",
+  },
+  currencies: [{ coinDenom: "MYC", coinMinimalDenom: "umyc", coinDecimals: 6 }],
+  feeCurrencies: [{
+    coinDenom: "MYC",
+    coinMinimalDenom: "umyc",
+    coinDecimals: 6,
+    gasPriceStep: { low: 0.01, average: 0.025, high: 0.04 },
+  }],
+  stakeCurrency: { coinDenom: "MYC", coinMinimalDenom: "umyc", coinDecimals: 6 },
+});
+
+const key = await window.aria.getKey(chainId);
+```
+
+| Field | What it's for |
+| --- | --- |
+| `chainId` | The chain's ID, like `mychain-1`. Aria matches it exactly, so a new version number is a new chain you'll have to add again. |
+| `chainName` | The name your users see |
+| `rpc`, `rest` | The chain's RPC and REST endpoints |
+| `bip44.coinType` | Sets the key path, `m/44'/coinType'/0'/0/0`. 118 for most Cosmos chains. |
+| `bech32Config` | The address prefixes. Aria uses `bech32PrefixAccAddr` for your users' address. |
+| `currencies` | The chain's tokens |
+| `feeCurrencies` | The tokens that pay fees. Leave out `gasPriceStep` and it gets 0.01, 0.025 and 0.04. |
+| `stakeCurrency` | Optional: the staking token |
+| `features` | Optional. Aria acts on two of them: `eth-address-gen` and `eth-key-sign`. Either one makes it use Ethereum-style keys (`ethsecp256k1`) for the chain. |
+
+`suggestChain()` and `experimentalSuggestChain()` are deprecated names for `addChain()`, kept for Keplr compatibility.
+
+## Account changes
+
+When your site's connected for Cosmos in this browser session, Aria fires an event on `window` when your users switch wallets in Aria, and when they remove your site from Connected Apps. Read the key again when it fires. If they removed your site, your next `enable()` or `getKey()` asks to connect again.
+
+```javascript
+window.addEventListener("keplr_keystorechange", async () => {
+  const key = await window.aria.getKey("cosmoshub-4");
+  updateUserAccount(key);
+});
+
+// The same, through the provider, as cosmos-kit attaches it
+window.aria.on("keplr_keystorechange", onChange);
+```
+
+Every change fires all three names: `aria_keystore_change`, `aria_keystorechange` and `keplr_keystorechange`.
+
+## TypeScript
+
+We don't publish a types package, so copy `InjectedAria` from [the window.aria reference](/aria/developers/reference/aria#type-definitions) and declare the global:
+
+```typescript
+declare global {
+  interface Window {
+    aria?: InjectedAria;
+  }
+}
+```

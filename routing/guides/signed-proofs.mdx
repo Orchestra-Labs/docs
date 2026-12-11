@@ -1,0 +1,92 @@
+---
+title: "Signed proofs"
+description: "Prove your user controls an address, for the calls that act on their routes."
+---
+
+Some calls act on a route that belongs to an address, so they need proof that whoever's calling controls it. [Access and headers](/routing/access#signed-proofs) lists which calls need one.
+
+A proof is a short text message your user's wallet signs. You send it as:
+
+```json
+{
+  "message": "the exact text that was signed",
+  "family": "evm",
+  "address": "0x1111111111111111111111111111111111111111",
+  "signature": "0x...",
+  "publicKey": "only for Cosmos"
+}
+```
+
+Put it in the JSON body as `identityAuth`, or, for a call without a body, in `X-Identity-Auth` as base64 of that JSON.
+
+## The message
+
+The message has to follow this layout exactly, with line feeds and no trailing newline:
+
+```text
+bridge.orchestralabs.org asks you to sign with your Ethereum account:
+0x1111111111111111111111111111111111111111
+
+Prove you hold this address for a route.
+
+URI: https://bridge.orchestralabs.org
+Purpose: routing-user
+Chain Family: evm
+Nonce: 3f9a1c7e5b2d4f60a8c1e3b5d7f9a2c4
+Issued At: 2026-12-11T12:00:00.000Z
+Expiration Time: 2026-12-11T12:05:00.000Z
+```
+
+The rules:
+
+- The first line names `bridge.orchestralabs.org` and the account type: Ethereum, Solana, Bitcoin or Cosmos.
+- The second line is the address. The proof's `address` and `family` have to equal the message's address and `Chain Family`.
+- The signed address has to be the call's `userAddress`. We compare EVM, segwit Bitcoin and Cosmos addresses without case, and Solana and legacy Bitcoin addresses exactly. A Cosmos proof only covers the address it names, so a `cosmos1...` proof doesn't cover an `osmo1...` address.
+- The statement and URI are up to you, as long as each one is a single non-empty line.
+- `Purpose` is `routing-user` and `Chain Family` is `evm`, `solana`, `bitcoin` or `cosmos`. There's no `User ID` line.
+- The nonce is 16 to 64 letters or digits.
+- Times are UTC with milliseconds. `Issued At` has to be within the last 5 minutes, or at most 30 seconds ahead of our server's clock. `Expiration Time` has to be later than now and at most 5 minutes after `Issued At`.
+
+## How each family signs
+
+| Family | Signature |
+| --- | --- |
+| `evm` | `personal_sign` (EIP-191), 0x hex. |
+| `solana` | Ed25519 over the message bytes as they are, base64. |
+| `bitcoin` | Mainnet only. P2WPKH and P2TR: BIP-322 simple, base64, with or without the `smp` prefix. P2WPKH also takes a BIP-137 signature. P2PKH: a legacy signed message. P2SH-P2WPKH: BIP-137. P2WSH addresses and BIP-322 full or proof-of-funds signatures are refused. |
+| `cosmos` | ADR-36 arbitrary-message signing (Keplr `signArbitrary`), base64. Send the 33-byte compressed public key as base64 in `publicKey`. |
+
+## An EVM example
+
+Here's a proof made with ethers v6:
+
+```javascript
+function proofMessage(address, nonce, issued) {
+  const expires = new Date(issued.getTime() + 5 * 60 * 1000);
+  return [
+    "bridge.orchestralabs.org asks you to sign with your Ethereum account:",
+    address,
+    "",
+    "Prove you hold this address for a route.",
+    "",
+    "URI: https://bridge.orchestralabs.org",
+    "Purpose: routing-user",
+    "Chain Family: evm",
+    `Nonce: ${nonce}`,
+    `Issued At: ${issued.toISOString()}`,
+    `Expiration Time: ${expires.toISOString()}`,
+  ].join("\n");
+}
+
+async function identityAuth(wallet) {
+  const address = await wallet.getAddress();
+  const message = proofMessage(address, crypto.randomUUID().replaceAll("-", ""), new Date());
+  const signature = await wallet.signMessage(message);
+  return { message, family: "evm", address, signature };
+}
+
+// For a GET, as a header
+const header = btoa(JSON.stringify(await identityAuth(wallet)));
+```
+
+Some proofs only work once, so make a new one for each of those calls. The others are reusable until they expire.

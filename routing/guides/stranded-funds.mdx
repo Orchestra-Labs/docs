@@ -1,0 +1,33 @@
+---
+title: "Recover stranded funds"
+description: "Move funds a failed route left partway, on to the destination or back to where they started."
+---
+
+When a route stops partway, it leaves funds on a chain between its source and its destination. We can quote a new route from there, either on to the original destination or back to the source token.
+
+```mermaid
+flowchart TD
+    F["Route stops partway"] --> L["GET /transaction/stranded"]
+    L --> C{"Which way?"}
+    C -->|"resumable true"| CO["POST /routes/resume<br/>target continue"]
+    C -->|"returnable true"| RE["POST /routes/resume<br/>target return"]
+    C -->|"both false"| W["Read why, then<br/>list again later"]
+    CO --> B["Build, sign and submit<br/>like any route"]
+    RE --> B
+```
+
+## Steps
+
+1. `GET /transaction/stranded?userAddress=...`, with a [signed proof](/routing/guides/signed-proofs) in `X-Identity-Auth`, lists the address's routes that stopped with funds still where they stopped. For each one, `resumable` says whether it can go on to its destination now, and `returnable` whether it can go back to its source token. When one is false, you get a code and a sentence saying why.
+2. `POST /routes/resume` with the `routeId`, `userAddress`, `identityAuth` and `target` (`continue` or `return`) returns routes in the same shape as `/routes/find`.
+3. Show them to your user, then build, sign and submit the one they pick like any other route.
+
+You can only continue each stopping point once. Once a continue or a return of it is submitted, we refuse the other with 409 `DUPLICATE_SUBMISSION`. If a continuation stops partway too, it becomes a stranded route of its own. A continuation carries no routing fee when an earlier route in the chain paid one that wasn't refunded.
+
+If the funds are a Circle CCTP mint the wallet hasn't signed yet, the entry has `pendingMint`, and the new route signs that mint first.
+
+## Stuck funds on a Cosmos chain
+
+`POST /transaction/retry/{routeId}` tells you which step failed and where the funds are. If we know of stuck funds on a Cosmos chain, you also get a transaction that sends them to your user's address on that same chain. It needs a signed proof, and that proof only works once.
+
+If none of this moves the funds, email us the route id. See [Status and support](/routing/reference/status-and-support).

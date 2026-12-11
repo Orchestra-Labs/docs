@@ -1,0 +1,12 @@
+---
+title: "Retry a failed fee"
+description: "Ask your user to sign the routing fee again when its transaction failed."
+---
+
+If a route completes but its separate fee transaction failed, the route still counts as completed. Its progress then carries `feeRetry`.
+
+1. While `feeRetry.phase` is `awaiting_signature`, call `/transaction/fee-retry` with the route and your user's address. You get the fee transaction to sign again.
+2. Have your user's wallet sign it and broadcast it.
+3. Report what happened with `/transaction/fee-retry/ack`: `broadcast` with the hash, or `declined` if your user won't pay. The report needs a [signed proof](/routing/guides/signed-proofs) of your user's address.
+
+We ask at most twice, because each retry costs your user gas. If both retries fail on chain, or your user declines, we record the fee as owed and collect it on their next route that carries a fee. See [Fees](/routing/fees#fees-left-unpaid).

@@ -1,0 +1,39 @@
+---
+title: "window.bitcoin"
+description: "Every method on Aria's Bitcoin provider and its WBIP004 entry."
+---
+
+Aria's Bitcoin provider is at `window.aria.bitcoin`, and at `window.bitcoin` only when no other wallet holds it. [Bitcoin](/aria/developers/bitcoin) shows how to use it.
+
+## Methods
+
+| Method | Returns |
+| --- | --- |
+| `requestAccounts()` | Connects the site and resolves to `[{ address, publicKey }]`. `publicKey` is an empty string. |
+| `getAccounts()` | The same, without a screen. An empty list until the site connects in this browser session, or while the wallet is locked. |
+| `getNetwork()` | `"mainnet"`, `"testnet"` or `"signet"` |
+| `switchNetwork(network)` | Sets the network: `"mainnet"`, `"testnet"` or `"signet"` |
+| `sendBitcoin(toAddress, satoshis, options?)` | Builds, signs and sends a payment, and resolves to `{ txid }`. `satoshis` is a number or a string. `options.feeRate` sets the fee rate. |
+| `signPsbt(psbtHex, options?)` | Signs a PSBT and resolves to `{ psbtHex }`. `options` takes `autoFinalized` and `toSignInputs`. |
+| `signMessage(message, type?)` | Not supported yet. It always fails. |
+| `getInscriptions(cursor?, size?)` | Always `{ list: [], total: 0 }` for now |
+
+## WBIP004
+
+Aria's entry in `window.btc_providers` has `id: "aria"`, `name: "Aria Wallet"`, an `icon`, `webUrl` and `chromeWebStoreUrl`, and these methods:
+
+| Method | What it does |
+| --- | --- |
+| `connect()` | `requestAccounts()`, resolving to `{ addresses }` |
+| `getAddresses()` | `getAccounts()` |
+| `request("getAccounts")` | `getAccounts()`. It doesn't connect the site, so call `connect()` first. |
+| `request("getNetwork")` | `getNetwork()` |
+| `request("sendTransfer", { recipients })` | `sendBitcoin()` to the first recipient's `address` and `amount` |
+| `request("signPsbt", { psbt, signInputs })` | `signPsbt(psbt, signInputs)` |
+| `request("signMessage", ...)` | Not supported yet |
+
+`request()` resolves straight to the method's result.
+
+## Errors
+
+[Errors](/aria/developers/reference/errors#bitcoin) lists the messages this provider returns.

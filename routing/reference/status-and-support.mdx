@@ -1,0 +1,18 @@
+---
+title: "Status and support"
+description: "Check whether we're up, and how to reach us about a stuck route or a security issue."
+---
+
+## Service status
+
+[health.orchestralabs.org](https://health.orchestralabs.org) shows whether our services are up. You can also call `GET /health` on the API, which answers `fail` with a 503 for a short time after a restart while we build the routing graph.
+
+## A stuck route
+
+Start with the route's progress from `/transaction/recovery/{routeId}`. Its `recoveryInstructions` say what happened, and [Recover stranded funds](/routing/guides/stranded-funds) covers moving funds a route left partway.
+
+If the route's still stuck, email [dblackstone@orchestralabs.org](mailto:dblackstone@orchestralabs.org?subject=Stuck%20route) with its route id.
+
+## Security reports
+
+Email security issues to [dblackstone@orchestralabs.org](mailto:dblackstone@orchestralabs.org?subject=Security%20report) too.

@@ -1,0 +1,89 @@
+---
+title: "Errors"
+description: "Every error Aria returns, by chain family."
+---
+
+## Every family
+
+These come from any provider:
+
+| Error | Cause | What to do |
+| --- | --- | --- |
+| `User rejected the connection request` | Your users rejected the connect screen, or your site asked again within 5 seconds of a rejection (see [Connect](/aria/developers/connect#when-your-users-reject)) | Show a message and let them retry |
+| `This site is not connected. Connect before signing.` | A signing request before your site connected. EVM and Solana give it code 4100. | Connect first |
+| `Connection approval request timed out`, `Signing approval request timed out` | The approval screen was open for 2 minutes without an answer | Let your users retry |
+| `Request <method> timed out` | No answer within 3 minutes | Retry the request |
+
+## EVM
+
+Errors from the EIP-1193 provider carry the standard `code`:
+
+| Code | Cause |
+| --- | --- |
+| 4001 | Your users rejected the request, including **Add Network** |
+| 4100 | A signing call or `wallet_switchEthereumChain` before your site connected |
+| 4900 | Aria was reloaded or removed while the request was open. The provider fires `disconnect`. |
+| 4901 | The chain was added with `wallet_addEthereumChain` but isn't in Aria's registry, so Aria can't reach it |
+| 4902 | `wallet_switchEthereumChain` to a chain Aria doesn't know. Add it first. |
+| -32601 | A method Aria doesn't support, including `eth_sign`, `eth_signTypedData` and `eth_signTypedData_v3` |
+| -32602 | The address in `personal_sign` or `eth_signTypedData_v4` isn't the wallet's, or a transaction's `chainId` or the typed data's domain `chainId` isn't your site's current chain |
+
+## Solana
+
+| Error | Cause |
+| --- | --- |
+| `Wallet not connected` | A provider signing call before `connect()` on this page |
+| 4100 `This site is not connected. Connect before signing.` | A signing request from a site that isn't connected |
+| 4001 `User rejected the connection request`, `User rejected the signing request`, `User rejected the transaction` | Your users rejected the screen |
+| -32602 | A cluster Aria doesn't have, or a `signMessage` whose bytes are a Solana transaction. Aria won't sign a transaction as a message. |
+
+## Bitcoin
+
+Bitcoin calls reject with an `Error` whose `message` says what happened:
+
+| Message | Cause |
+| --- | --- |
+| `User rejected the connection request` | Your users rejected the connect screen |
+| `User rejected the transaction` | Your users rejected a `sendBitcoin()` |
+| `User rejected the request` | Your users rejected a PSBT |
+| `This site is not connected. Connect before signing.` | `sendBitcoin()` or `signPsbt()` before your site connected |
+
+`signPsbt()` also refuses an input that isn't the wallet's, and any `NONE` or unknown signature hash type. `signMessage()` always fails for now.
+
+## Cosmos
+
+Cosmos calls reject with an `Error` whose `message` says what happened:
+
+| Message | Cause | What to do |
+| --- | --- | --- |
+| `User rejected the signing request` | Your users rejected a signing screen | Show a message |
+| `User rejected adding the network` | Your users rejected the **Add Network** screen from `addChain()` | Show a message |
+| `Unknown chain: <id>. Add it via experimentalSuggestChain().` | The chain isn't in Aria's registry and your site hasn't added it. `enable()` doesn't check chains, so this comes from `getKey()` or a signing call. | Use `addChain()` |
+| `Wallet is locked` | Your users haven't unlocked Aria | Ask them to unlock it |
+| `This site is not connected. Connect before signing.` | A signing or `addChain()` call before your site connected | Call `enable()` first |
+| `Signer address mismatch` | The `signer` you passed isn't the wallet's address on that chain | Use the address from `getKey()` |
+| `This request is for <chainId>, but its sign doc is for <other>. Aria won't sign it.` | The sign doc's chain ID differs from the `chainId` argument | Pass the same chain in both |
+
+```javascript
+try {
+  await window.aria.enable("cosmoshub-4");
+  return await window.aria.getKey("cosmoshub-4");
+} catch (error) {
+  if (error.message.includes("rejected")) {
+    // Your user rejected the request
+  } else if (error.message.startsWith("Unknown chain")) {
+    // Not in Aria's registry: add it with addChain()
+  } else if (error.message === "Wallet is locked") {
+    // Ask them to unlock Aria
+  }
+}
+```
+
+## WalletConnect and Aria AI
+
+Requests over WalletConnect, the Aria AI methods included, come back with a JSON-RPC error:
+
+| Code | Cause |
+| --- | --- |
+| 5000 | Your users rejected the request, or ended the chat while an Aria AI request was open |
+| -32602 | Bad params. For the Aria AI methods, Aria checks them before any screen shows: a prompt over 500 characters, a tool schema it can't accept, a wrong `promptId` or tool call `id`, and the like. |

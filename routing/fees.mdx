@@ -18,19 +18,17 @@ A single transfer (one token on its own chain, or one IBC hop) is free. Anything
 A route is also free when:
 
 - their wallet can't cover the fee as well as the amount and gas. You'll see a note about it in the route's `warnings`.
-- we don't have a fee address on the source chain.
-- the fee transaction fails its simulation at build time because their wallet can't pay it.
 - your user has fee-free routing, below.
 
 ## Fee-free routing
 
 Aria users can subscribe to fee-free routing. Their routes come back with `routingFeeWaived` set to true and no fee transaction.
 
-To get the waiver, send a signed proof of `userAddress` as `identityAuth` in the body of `/routes/find` and `/transaction/build`. See [Access and headers](/routing/access#signed-proofs). If there's no valid proof, we charge the fee.
+To get the waiver, send a signed proof of `userAddress` as `identityAuth` in the body of `/routes/find` and `/transaction/build`. See [Signed proofs](/routing/guides/signed-proofs). If there's no valid proof, we charge the fee.
 
 ## Fees left unpaid
 
-If a route's separate fee transaction fails and both retries of it fail too, or your user declines to pay it, we record the fee as owed. See [Multi-step routes](/routing/concepts/multi-step-routes#when-a-fee-transaction-fails).
+If a route's separate fee transaction fails and both retries of it fail too, or your user declines to pay it, we record the fee as owed. See [Retry a failed fee](/routing/guides/fee-retries).
 
 Their next route that carries a fee collects what they owe as well. We price it in the new route's input token and take it out of what they send along with the rest of the fee, so the fee on that route can go over the $5 cap. Once that fee transaction lands, what they owed is settled. There's no other penalty.
 
@@ -47,9 +45,9 @@ You'll see the fee on every route before your user commits:
 
 On EVM chains and Solana, the fee is a transaction of its own, and it goes first in the build.
 
-On Cosmos we usually add it as the last message of the first route transaction (`carriesFee`), so your user signs one transaction instead of two. It's a separate first transaction when that route transaction is on another chain, is signed by another address or carries a memo.
-
 On Bitcoin it's an output of the route's PSBT (`feeOutput`).
+
+On Cosmos we usually add it as the last message of the first route transaction (`carriesFee`), so your user signs one transaction instead of two. It's a separate first transaction when that route transaction is on another chain, is signed by another address or carries a memo.
 
 ## If the route fails
 

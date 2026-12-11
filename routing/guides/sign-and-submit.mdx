@@ -1,11 +1,23 @@
 ---
-title: "Signing"
+title: "Sign and submit"
 description: "What the wallet signs on each kind of chain, and the two ways to hand the signatures back."
 ---
 
 We build the transactions and your user's wallet signs every one of them. We don't sign anything ourselves. Once they're signed, we broadcast them.
 
 ## Two ways to submit
+
+```mermaid
+flowchart TD
+    B["POST /transaction/build"] --> Q{"Who assembles<br/>the transactions?"}
+    Q -->|We do| P["POST /transaction/prepare"]
+    P --> W1["Wallet signs each payload"]
+    W1 --> S1["POST /transaction/submit-signatures<br/>with the nonce, within 30 minutes"]
+    Q -->|You do| A["Assemble and sign<br/>from the build response"]
+    A --> S2["POST /transaction/submit"]
+    S1 --> R["We broadcast and follow the route"]
+    S2 --> R
+```
 
 **Prepare, then submit signatures.** After the build, call `/transaction/prepare` with the signer for each chain. You get one payload back per transaction, complete with nonce, fees and gas. Sign each payload and send the results to `/transaction/submit-signatures` with the returned `nonce`, within 30 minutes. It's how Aria Wallet signs, and it works on every chain.
 
@@ -25,19 +37,7 @@ Many browser wallets, MetaMask among them, only sign and send in one go. We don'
 
 The prepare payload is base64 JSON with `chainId` (a number), `to`, `data`, `value`, `gasLimit`, `nonce`, `type`, the fee fields and `signerAddress`. A `type` of `eip1559` carries `maxFeePerGas` and `maxPriorityFeePerGas`. A `legacy` one carries `gasPrice`.
 
-Sign it as a transaction and send the signed transaction as 0x hex. We've already sequenced the nonces across the route, so sign them as they are. Fees follow the request's `feeLevel`.
-
-## Cosmos
-
-In `chainSigners`, send each Cosmos chain's signer with `signerInfo`: the base64 compressed public key, the account number and the sequence. The chain decides the key type, so you don't need `algo`. On chains with Ethereum-style keys, such as Injective, `pubkeyTypeUrl` is optional. If you send it, it has to be that chain's type.
-
-Sign `signDocBytes` with `signDirect` and send the 64-byte signature as base64. We assemble the transaction and set each sequence, even when there are several transactions on one chain.
-
-Some Cosmos chains, such as Terra, Kava, Secret and Crypto.org, use a different key type from the sender's address. List the wallet's address on each of those in the build's `chainSigners`. If you leave it out, the build fails with 422 `ROUTE_REFUSED` and names the chain.
-
-## Bitcoin
-
-The prepare payload is the PSBT, base64. In the build response it's hex, in `data`. Sign it, finalize it, and send the raw transaction as hex. The routing fee is an output inside the same PSBT, shown in `feeOutput`.
+Sign it as a transaction and send the signed transaction as 0x hex. We've already sequenced the nonces across the route, so sign them as they are. Fees follow the request's [`feeLevel`](/routing/reference/limits#fee-level).
 
 ## Solana
 
@@ -52,8 +52,20 @@ There's no blockhash in it, so build the transaction with a recent blockhash, si
 Swap steps come through as a marker instruction addressed to the Jupiter program. Its data is JSON with the swap's parameters (`inputMint`, `outputMint`, `amount`, `slippageBps`, `userPublicKey` and others). Before signing, replace it with the transaction Jupiter's swap API gives you for those parameters. If it has `createDestinationTokenAccount`, the wallet creates that token account.
 
 <Warning>
-  For now we only build two kinds of Solana swap for current Aria wallets: ones that pay SOL to another address, and ones that pay a token to an address that has no account for it yet. Everyone else gets 422 `ROUTE_REFUSED` for those routes.
+  Some routes are only built for current Aria versions. On Solana, that's two kinds of swap: ones that pay SOL to another address, and ones that pay a token to an address that has no account for it yet. You'll get 422 `ROUTE_REFUSED` for those routes.
 </Warning>
+
+## Bitcoin
+
+The prepare payload is the PSBT, base64. In the build response it's hex, in `data`. Sign it, finalize it, and send the raw transaction as hex. The routing fee is an output inside the same PSBT, shown in `feeOutput`.
+
+## Cosmos
+
+In `chainSigners`, send each Cosmos chain's signer with `signerInfo`: the base64 compressed public key, the account number and the sequence. The chain decides the key type, so you don't need `algo`. On chains with Ethereum-style keys, such as Injective, `pubkeyTypeUrl` is optional. If you send it, it has to be that chain's type.
+
+Sign `signDocBytes` with `signDirect` and send the 64-byte signature as base64. We assemble the transaction and set each sequence, even when there are several transactions on one chain.
+
+Some Cosmos chains, such as Terra, Kava, Secret and Crypto.org, use a different key type from the sender's address. List the wallet's address on each of those in the build's `chainSigners`. If you leave it out, the build fails with 422 `ROUTE_REFUSED` and names the chain.
 
 ## Approvals
 

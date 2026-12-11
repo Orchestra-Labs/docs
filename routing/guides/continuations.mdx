@@ -1,0 +1,45 @@
+---
+title: "Finish a continuation"
+description: "Sign the destination-chain transaction some bridges need after the first one lands."
+---
+
+Some bridges need a second transaction on the destination chain, and the wallet can't sign it up front. A Circle CCTP transfer from an EVM chain is one of them. [Multi-step routes](/routing/concepts/multi-step-routes#continuations) explains why.
+
+You'll find these steps in `bridgeContinuations`, both in the submit response and in the route's progress from `/transaction/recovery/{routeId}`. A continuation can start after submit, when we broadcast the source transaction ourselves, so read it from the progress too.
+
+## Steps
+
+For each entry where `continuationRequired` is true:
+
+1. Poll `/transaction/continuation` with the route, your user's address, the destination signer and the entry's `stepIndex`.
+2. When `ready` is true, sign the returned `transaction` with the key for `destinationChainNamespace` and broadcast it yourself.
+3. Report it with `/transaction/continuation/ack`, with the transaction hash, the same `stepIndex` and a [signed proof](/routing/guides/signed-proofs) of your user's address. If it couldn't be signed or sent, or it reverted, send `status` `failed`.
+
+Poll at `pollIntervalMs`. `expectedWaitSec` is roughly how long the wait takes, so you can show your user a wait time. Treat both as hints.
+
+```mermaid
+sequenceDiagram
+    participant App as Your app
+    participant API as Routing API
+    participant Src as Source chain
+    participant Circle as Circle attestation
+    participant Dst as Destination chain
+    App->>API: POST /transaction/submit-signatures
+    API->>Src: Broadcast the burn
+    API-->>App: bridgeContinuations, continuationRequired true
+    loop Until ready
+        App->>API: POST /transaction/continuation
+        API->>Circle: Attestation ready?
+        API-->>App: ready false, phase waiting_for_attestation
+    end
+    API-->>App: ready true, transaction to sign
+    App->>Dst: Wallet signs and broadcasts the mint
+    App->>API: POST /transaction/continuation/ack with txHash
+    API-->>App: phase completed
+```
+
+## Expired attestations
+
+Circle CCTP attestations from EVM chains expire. When one has, the next poll asks Circle for a fresh one and the step shows `reattesting`. If Circle won't accept the request yet, the step shows `attestation_expired` and we ask again on the next poll. Just keep polling as before. Both phases mean the step is still pending and hasn't failed, and `ready` stays false until the fresh attestation arrives.
+
+If a mint reverts, report it with `status` `failed`. If the attestation had expired, the next polls go through the same re-attestation and then give you a new transaction. Always sign the transaction from the latest ready response. Don't resend an old one.

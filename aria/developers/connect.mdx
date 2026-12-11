@@ -1,0 +1,86 @@
+---
+title: "Connect"
+description: "Find Aria on the page and connect, in every chain family."
+---
+
+Aria adds its providers to every page, so there's no SDK to install. Your users approve your site once, and it's connected in every chain family.
+
+## Find Aria
+
+Each family has its own way to find a wallet. Aria answers in all of them, whatever other wallets your users have installed:
+
+| Family | How you find Aria |
+| --- | --- |
+| EVM | EIP-6963: Aria announces itself as **Aria Wallet**, rdns `org.orchestralabs.aria` |
+| Solana | Wallet Standard: Aria registers as **Aria Wallet** |
+| Bitcoin | WBIP004: an entry in `window.btc_providers` with `id: "aria"` |
+| Cosmos | `window.aria`, which is always Aria |
+
+`window.aria.ethereum`, `window.aria.solana` and `window.aria.bitcoin` are always Aria's providers too. The shared globals (`window.ethereum`, `window.solana`, `window.bitcoin`, `window.keplr`) are only Aria's when no other wallet holds them. [Alongside other wallets](/aria/developers/other-wallets) explains how that works.
+
+### Wait for the page to load
+
+Aria can show up after your first scripts have run, so wait for the page to finish loading before you decide it's missing:
+
+```javascript
+async function getAria() {
+  if (window.aria || document.readyState === "complete") {
+    return window.aria;
+  }
+
+  return new Promise((resolve) => {
+    const onReady = () => {
+      if (document.readyState === "complete") {
+        document.removeEventListener("readystatechange", onReady);
+        resolve(window.aria);
+      }
+    };
+    document.addEventListener("readystatechange", onReady);
+  });
+}
+```
+
+Aria only goes into the top-level page. Iframes don't get it.
+
+## Connect
+
+Use each family's own connect call:
+
+```javascript
+// EVM
+const [address] = await ariaEthereum.request({ method: "eth_requestAccounts" });
+
+// Solana
+const { publicKey } = await window.aria.solana.connect();
+
+// Bitcoin
+const [account] = await window.aria.bitcoin.requestAccounts();
+
+// Cosmos
+await window.aria.enable("cosmoshub-4");
+```
+
+The per-chain pages have the details: [EVM chains](/aria/developers/evm-chains), [Solana](/aria/developers/solana), [Bitcoin](/aria/developers/bitcoin) and [Cosmos](/aria/developers/cosmos).
+
+## One approval per site
+
+Your users see a connect screen with your domain, and once they approve, your site is connected in every family: EVM, Solana, Bitcoin and Cosmos. Connect in another family after that and Aria answers without a screen. [Connecting to sites](/aria/connecting-to-sites) shows your users' side of it.
+
+There's no screen at all when:
+
+- your site's already approved in this browser session, in any family, or
+- your users have turned **Skip connection prompts** on, by default or for your site. Your site's own switch only covers Cosmos connect requests. EVM, Solana and Bitcoin follow the default.
+
+The approval lasts until your users close the browser. They can remove your site in **App Permissions** at any time, and Aria tells each of your open tabs that it has no accounts.
+
+### When your users reject
+
+For 5 seconds after your users reject your connect screen, Aria refuses your site's connect requests without showing them another one. The same goes for the 5 seconds after they remove your site while it's connected for Cosmos. That way one rejection doesn't turn into a screen for every family. Each refused request fails with `User rejected the connection request`.
+
+### Timeouts
+
+An approval screen closes after 2 minutes without an answer. Any request that hasn't been answered in 3 minutes rejects in the page. [Errors](/aria/developers/reference/errors) has the messages.
+
+## Signing
+
+A connected site still needs approval for every signature, unless your users have turned signing prompts off for your site. If your site hasn't connected, it can't ask for a signature at all, and the request fails.

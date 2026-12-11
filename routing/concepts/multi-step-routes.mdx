@@ -3,13 +3,13 @@ title: "Multi-step routes"
 description: "How a route with several steps runs, and what a continuation is."
 ---
 
-## Sign once, routing sends each step
+## Sign once, we send each step
 
 A route can need several transactions, sometimes on different chains. Your user's wallet signs all of them up front and you submit them together.
 
 We broadcast the first ones straight away and answer once they're accepted. If a transaction spends funds that are still on their way from an earlier step, it waits on our server and we broadcast it when those funds arrive. You'll find those transactions in `pendingSteps` in the submit response.
 
-We only broadcast a route once. If the same address submits it again, you get its current state back with `alreadySubmitted` true. A submit from another address, or one that comes in while the first is still running, gets a 409 `DUPLICATE_SUBMISSION`.
+We only broadcast a route once, across all our servers. If the same address submits it again, you get its current state back with `alreadySubmitted` true. A submit from another address, or one that comes in while the first is still running, gets a 409 `DUPLICATE_SUBMISSION`.
 
 ## The order of transactions
 
@@ -19,49 +19,12 @@ We only broadcast a route once. If the same address submits it again, you get it
 - A token approval comes before the first transaction that needs it.
 - The route's own transactions follow, step by step.
 
-Some chains don't have a separate fee transaction. On Cosmos, the fee is usually the last message of the first route transaction (`carriesFee`). On Bitcoin, it's an output of the route's PSBT (`feeOutput`).
+Some chains don't have a separate fee transaction. On Bitcoin, the fee is an output of the route's PSBT (`feeOutput`). On Cosmos, it's usually the last message of the first route transaction (`carriesFee`).
 
 ## Continuations
 
-Some bridges need a second transaction on the destination chain after the first one lands. A Circle CCTP transfer from an EVM chain is one of them. We can't build the destination mint until Circle attests the burn, so the wallet can't sign it up front.
-
-You'll find these steps in `bridgeContinuations`, both in the submit response and in the route's progress from `/transaction/recovery/{routeId}`. A continuation can start after submit, when we broadcast the source transaction ourselves, so read it from the progress too. For each entry where `continuationRequired` is true:
-
-1. Poll `/transaction/continuation` with the route, your user's address, the destination signer and the entry's `stepIndex`.
-2. When `ready` is true, sign the returned `transaction` with the key for `destinationChainNamespace` and broadcast it yourself.
-3. Report it with `/transaction/continuation/ack`, with the transaction hash, the same `stepIndex` and a signed proof of your user's address. If it couldn't be signed or sent, or it reverted, send `status` `failed`.
-
-Treat `pollIntervalMs` and `expectedWaitSec` as hints. For CCTP, `expectedWaitSec` is 1200 from Ethereum and 900 from other chains.
-
-```mermaid
-sequenceDiagram
-    participant App as Your app
-    participant API as Routing API
-    participant Src as Source chain
-    participant Circle as Circle attestation
-    participant Dst as Destination chain
-    App->>API: POST /transaction/submit-signatures
-    API->>Src: Broadcast the burn
-    API-->>App: bridgeContinuations, continuationRequired true
-    loop Until ready
-        App->>API: POST /transaction/continuation
-        API->>Circle: Attestation ready?
-        API-->>App: ready false, phase waiting_for_attestation
-    end
-    API-->>App: ready true, transaction to sign
-    App->>Dst: Wallet signs and broadcasts the mint
-    App->>API: POST /transaction/continuation/ack with txHash
-    API-->>App: phase completed
-```
-
-## Expired attestations
-
-Circle CCTP attestations from EVM chains expire. When one has, the next poll asks Circle for a fresh one and the step shows `reattesting`. If Circle won't accept the request yet, the step shows `attestation_expired` and we ask again on the next poll. Just keep polling as before. Both phases mean the step is still pending and hasn't failed, and `ready` stays false until the fresh attestation arrives.
-
-If a mint reverts, report it with `status` `failed`. If the attestation had expired, the next polls go through the same re-attestation and then give you a new transaction. Always sign the transaction from the latest ready response. Don't resend an old one.
+Some bridges need a second transaction on the destination chain after the first one lands. A Circle CCTP transfer from an EVM chain is one of them. We can't build the destination mint until Circle attests the burn, so the wallet can't sign it up front. Instead, the route lists it in `bridgeContinuations`, and your app has the wallet sign it once it's ready. [Finish a continuation](/routing/guides/continuations) walks through it.
 
 ## When a fee transaction fails
 
-If the route completes but its separate fee transaction failed, the route still counts as completed. Its progress then carries `feeRetry`. While its phase is `awaiting_signature`, `/transaction/fee-retry` gives you the fee transaction to sign again. Report what happened with `/transaction/fee-retry/ack`, either `broadcast` with the hash, or `declined`. The report needs a signed proof of your user's address.
-
-We ask at most twice, because each retry costs your user gas. If both retries fail on chain, or your user declines, we record the fee as owed and collect it on their next route that carries a fee. See [Fees](/routing/fees#fees-left-unpaid).
+A route's separate fee transaction can fail even when the route itself goes through. The route still counts as completed, and we ask your user to sign the fee again, at most twice, because each retry costs them gas. After that, or if they decline, we record the fee as owed and collect it on their next route that carries a fee. [Retry a failed fee](/routing/guides/fee-retries) has the calls.

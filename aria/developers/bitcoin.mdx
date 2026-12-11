@@ -1,13 +1,13 @@
 ---
 title: "Bitcoin"
-description: "Use Aria with Bitcoin through window.aria.bitcoin, window.bitcoin and WBIP004."
+description: "Connect to Aria on Bitcoin through window.aria.bitcoin, window.bitcoin and WBIP004."
 ---
 
 ## Overview
 
-You'll always find Aria's Bitcoin provider at `window.aria.bitcoin`, and at `window.bitcoin` when no other wallet holds it. Aria also adds a WBIP004 entry to `window.btc_providers`, so if your site lists Bitcoin wallets that way, Aria shows up.
+Aria's Bitcoin provider is always at `window.aria.bitcoin`, and at `window.bitcoin` when no other wallet holds it. Aria also adds a WBIP004 entry to `window.btc_providers`, so if your site lists Bitcoin wallets that way, Aria shows up.
 
-Its Bitcoin address is native SegWit (`bc1q...`, or `tb1q...` on testnet and signet). It sits at `m/84'/0'/0'/0/0` on mainnet and `m/84'/1'/0'/0/0` on testnet and signet.
+Its address is native SegWit: `bc1q...` at `m/84'/0'/0'/0/0` on mainnet, and `tb1q...` at `m/84'/1'/0'/0/0` on testnet and signet.
 
 ```javascript
 const bitcoin = window.aria.bitcoin;
@@ -18,24 +18,11 @@ console.log(account.address); // bc1q...
 const { txid } = await bitcoin.sendBitcoin("bc1q...recipient", 10000); // satoshis
 ```
 
-## Methods
+## Networks
 
-| Method | Returns |
-| --- | --- |
-| `requestAccounts()` | Connects the site; resolves to `[{ address, publicKey }]`. `publicKey` is an empty string. |
-| `getAccounts()` | The same, without a screen. An empty list until the site connects in this browser session, or while the wallet is locked. |
-| `getNetwork()` | `"mainnet"`, `"testnet"` or `"signet"` |
-| `switchNetwork(network)` | Sets the network: `"mainnet"`, `"testnet"` or `"signet"` |
-| `sendBitcoin(toAddress, satoshis, options?)` | Builds, signs and sends a payment; resolves to `{ txid }`. `satoshis` is a number or a string. `options.feeRate` sets the fee rate. |
-| `signPsbt(psbtHex, options?)` | Signs a PSBT; resolves to `{ psbtHex }` |
-| `signMessage(message, type?)` | Not supported yet: it always fails |
-| `getInscriptions(cursor?, size?)` | Always `{ list: [], total: 0 }` for now |
+Aria keeps a single Bitcoin network. It starts on mainnet, and `switchNetwork()` changes it for every site. If you call `switchNetwork()` before your site connects, it sets the network the connect screen names, and the network changes once your users approve.
 
-### Networks
-
-Aria keeps a single Bitcoin network. It starts on mainnet, and `switchNetwork()` changes it for every site. If you call `switchNetwork()` before your site connects, it sets the network the connect screen names, and the network changes once your user approves.
-
-### signPsbt
+## Signing a PSBT
 
 ```javascript
 const { psbtHex: signed } = await window.aria.bitcoin.signPsbt(psbtHex, {
@@ -53,29 +40,13 @@ const { psbtHex: signed } = await window.aria.bitcoin.signPsbt(psbtHex, {
 | --- | --- |
 | `ALL` (default) | Signs, with the usual signing screen |
 | `SINGLE`, `ALL\|ANYONECANPAY`, `SINGLE\|ANYONECANPAY` | Always shows the signing screen, even when signing prompts are off, naming the type and what it lets others change |
-| `NONE` (any variant) | Refuses: it would let anyone redirect the funds |
+| `NONE` (any variant) | Refuses, because it would let anyone redirect the funds |
 | Any other value | Refuses |
 
-## WBIP004
+## Approvals
 
-Aria's entry in `window.btc_providers` has `id: "aria"`, `name: "Aria Wallet"`, an `icon`, `webUrl` and `chromeWebStoreUrl`, and these methods:
+`requestAccounts()` shows your users the connect screen, which names the network, unless [Connect](/aria/developers/connect#one-approval-per-site) says otherwise.
 
-| Method | What it does |
-| --- | --- |
-| `connect()` | `requestAccounts()`, resolving to `{ addresses }` |
-| `getAddresses()` | `getAccounts()` |
-| `request("getAccounts")` | `getAccounts()`. It doesn't connect the site: call `connect()` first. |
-| `request("getNetwork")` | `getNetwork()` |
-| `request("sendTransfer", { recipients })` | `sendBitcoin()` to the first recipient's `address` and `amount` |
-| `request("signPsbt", { psbt, signInputs })` | `signPsbt(psbt, signInputs)` |
-| `request("signMessage", ...)` | Not supported yet |
+`sendBitcoin()` and `signPsbt()` need your site to be connected, and they show a signing screen unless your users have turned signing prompts off for your site.
 
-`request()` resolves straight to the method's result.
-
-## Approvals and errors
-
-`requestAccounts()` shows your user the connect screen unless they've already approved your site in this browser session, in any chain family, or they've turned **Skip connection prompts** on in Aria's Default Behavior. The screen names the network. There's more on that in [Connecting to sites](/aria/connecting-to-sites).
-
-`sendBitcoin()` and `signPsbt()` need your site to be connected, and they show a signing screen unless signing prompts are off for your site.
-
-When a call fails, it rejects with an `Error`, and its `message` tells you what happened. You'll see messages like `User rejected the connection request`, `User rejected the transaction`, `User rejected the request` (a PSBT), `This site is not connected. Connect before signing.` or `Request <method> timed out` (after 3 minutes, and an approval screen closes after 2).
+`signMessage()` isn't supported yet and always fails. [The window.bitcoin reference](/aria/developers/reference/bitcoin) has every method.

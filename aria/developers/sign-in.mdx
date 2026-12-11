@@ -1,0 +1,134 @@
+---
+title: "Sign in with the wallet"
+description: "Let your users sign in by signing a message: SIWE on EVM, signMessage on Solana and signArbitrary on Cosmos."
+---
+
+Your users sign a message with their key, and your server checks the signature against their address. Nothing goes on chain and it costs nothing.
+
+Your site has to be connected first, in any family. Then:
+
+1. Your server makes a message with a fresh nonce.
+2. Your page asks Aria to sign it.
+3. Your server checks the signature, the address and the nonce, then starts the session.
+
+Bitcoin can't do this yet, because Aria's Bitcoin `signMessage` always fails.
+
+## What your users see
+
+When the message follows the EIP-4361 layout, Aria shows a **Sign in** screen in place of the raw text. It leads with three fields from your message:
+
+- **Site**: the domain in the first line
+- **Account**: the address on the second line
+- **Statement**: your statement, if there is one
+
+The other fields (URI, Version, Chain ID, Nonce, Issued At and the rest) go under Details. The first lines have to look like this for Aria to read it as a sign-in:
+
+```text
+mydapp.example wants you to sign in with your Ethereum account:
+0x1234...abcd
+
+Sign in to My dApp.
+
+URI: https://mydapp.example
+Version: 1
+Chain ID: 1
+Nonce: 8f2k1x9q
+Issued At: 2026-12-11T10:00:00Z
+```
+
+Aria reads the same layout on all three families, so on Solana and Cosmos you can write "with your Solana account" or "with your Cosmos account" and get the same screen. Any other message shows as **Sign message** with the text as it is.
+
+## EVM: Sign-In with Ethereum
+
+Sign the EIP-4361 message with `personal_sign`. `params` is `[message, address]`, and the address has to be the wallet's. If it isn't, you get -32602.
+
+```javascript
+const [address] = await ariaEthereum.request({ method: "eth_requestAccounts" });
+
+const message = await fetch(`/siwe/message?address=${address}`).then((r) => r.text());
+
+const signature = await ariaEthereum.request({
+  method: "personal_sign",
+  params: [message, address],
+});
+
+await fetch("/siwe/verify", {
+  method: "POST",
+  body: JSON.stringify({ message, signature }),
+});
+```
+
+Aria signs it the standard EIP-191 way, so the `siwe` package or ethers' `verifyMessage` checks it on your server. If you send the message as `0x` hex, Aria signs the bytes it encodes.
+
+## Solana: signMessage
+
+There's no `solana:signIn` feature, so build the message on your server and sign it with `signMessage`. Aria signs the bytes with the account's Ed25519 key.
+
+<CodeGroup>
+
+```javascript Wallet Standard
+const message = new TextEncoder().encode(text);
+
+const [{ signature }] = await aria.features["solana:signMessage"].signMessage({
+  account: accounts[0],
+  message,
+});
+```
+
+```javascript window.aria.solana
+const { publicKey } = await window.aria.solana.connect();
+const message = new TextEncoder().encode(text);
+
+const { signature } = await window.aria.solana.signMessage(message);
+```
+
+</CodeGroup>
+
+Both give you the signature as a `Uint8Array`. On your server, check it against the message bytes and the account's public key with any Ed25519 library, like `tweetnacl`'s `nacl.sign.detached.verify`.
+
+Aria won't sign a message whose bytes are a Solana transaction. You'll get -32602.
+
+## Cosmos: signArbitrary
+
+`signArbitrary(chainId, signer, data)` signs an ADR-036 sign doc that wraps your message. `signer` has to be the wallet's address on that chain.
+
+```javascript
+await window.aria.enable("cosmoshub-4");
+const { bech32Address } = await window.aria.getKey("cosmoshub-4");
+
+const signature = await window.aria.signArbitrary("cosmoshub-4", bech32Address, text);
+// { pub_key: { type: "tendermint/PubKeySecp256k1", value: "base64..." }, signature: "base64..." }
+```
+
+<Warning>
+  Aria puts the `chainId` you pass into the sign doc's `chain_id`. Keplr leaves it empty, so a verifier written for Keplr, like `verifyADR36Amino`, won't accept Aria's signatures. Rebuild Aria's doc on your server, as below.
+</Warning>
+
+```javascript
+import { makeSignDoc, pubkeyToAddress, serializeSignDoc } from "@cosmjs/amino";
+import { Secp256k1, Secp256k1Signature, sha256 } from "@cosmjs/crypto";
+import { fromBase64, toBase64 } from "@cosmjs/encoding";
+
+function verifyAriaSignIn(chainId, signer, text, signature, prefix) {
+  if (pubkeyToAddress(signature.pub_key, prefix) !== signer) return false;
+
+  const doc = makeSignDoc(
+    [{ type: "sign/MsgSignData", value: { signer, data: toBase64(new TextEncoder().encode(text)) } }],
+    { amount: [], gas: "0" },
+    chainId,
+    "",
+    0,
+    0,
+  );
+
+  return Secp256k1.verifySignature(
+    Secp256k1Signature.fromFixedLength(fromBase64(signature.signature)),
+    sha256(serializeSignDoc(doc)),
+    fromBase64(signature.pub_key.value),
+  );
+}
+```
+
+On chains with Ethereum-style keys (`algo` `"ethsecp256k1"`), Aria hashes the sign doc with keccak-256 instead of SHA-256.
+
+In the page, `window.aria.verifyArbitrary(chainId, signer, data, signature)` does the same check and doesn't need a connection. It's handy while you build, but do the real check on your server.

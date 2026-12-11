@@ -9,7 +9,7 @@ You ask for a route and we send back up to three, ranked. You pick one and we bu
 
 ## Chains
 
-You can route between Bitcoin, Ethereum and EVM chains such as Base and Arbitrum, Solana, and Cosmos chains, all in one request.
+You can route between Ethereum and other EVM chains such as BNB Smart Chain, Base, Arbitrum and Polygon, Solana, Bitcoin and Cosmos chains, all in one request. [Supported chains and tokens](/routing/reference/supported-chains) lists every chain ID.
 
 ## Bridges and swaps
 
@@ -28,7 +28,11 @@ A route can combine these bridges:
 
 And swaps on Osmosis, Jupiter, OpenOcean, KyberSwap and Uniswap.
 
-We pick the path ourselves. We don't hand that decision to another routing service.
+## How we pick a route
+
+We pick the route ourselves, from our own graph of chains, bridges and swap venues. We never hand that decision to another routing service, so the path, the bridges and the hops are always ours.
+
+There's one place we compare outside quotes. When a step is a single swap on one EVM chain, we ask KyberSwap, OpenOcean, LI.FI and 0x for quotes and take the one whose output is highest once gas is taken off. LI.FI only quotes that same-chain swap here. Some routes are only built for current Aria versions, and swaps through LI.FI and 0x are among them, so yours are quoted by KyberSwap and OpenOcean.
 
 ## Custodian-free
 
@@ -62,8 +66,8 @@ sequenceDiagram
   <Card title="Quickstart" icon="rocket" href="/routing/quickstart">
     Get access and run your first route.
   </Card>
-  <Card title="Routes and ranking" icon="route" href="/routing/concepts/routes-and-ranking">
-    How we pick and order routes.
+  <Card title="Supported chains" icon="link" href="/routing/reference/supported-chains">
+    Every chain ID, and how to find a token's.
   </Card>
   <Card title="Fees" icon="receipt" href="/routing/fees">
     One fee, and it comes out of what your user sends.

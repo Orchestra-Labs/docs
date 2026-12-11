@@ -1,40 +1,20 @@
 ---
 title: "Solana"
-description: "Use Aria with Solana through the Wallet Standard or the window.solana provider."
+description: "Connect to Aria on Solana through the Wallet Standard or the window.solana provider."
 ---
 
 ## Overview
 
 You can reach Aria on Solana two ways:
 
-- **Wallet Standard**: Aria registers as **Aria Wallet** whatever other wallets your user has installed, so the Solana wallet adapter and other Wallet Standard apps list it with the rest.
+- **Wallet Standard**: Aria registers as **Aria Wallet** whatever other wallets your users have installed, so the Solana wallet adapter and other Wallet Standard apps list it with the rest.
 - **Provider object**: a Phantom-style provider. It's always at `window.aria.solana`, and at `window.solana` when no other wallet holds it. It sets `isAria: true`, and `isPhantom: true` as well, for sites that only look for Phantom.
 
-Go with the Wallet Standard if you can, because if your user has Phantom installed, `window.solana` is usually Phantom's. [Alongside other wallets](/aria/developers/other-wallets) has more on that.
+Go with the Wallet Standard if you can, because if your users have Phantom installed, `window.solana` is usually Phantom's.
 
 Aria uses the key at `m/44'/501'/0'/0'`, the path Phantom and Solflare use.
 
-## Clusters
-
-Aria has RPCs for `solana:mainnet`, `solana:devnet` and `solana:testnet`. If a request doesn't name a cluster, it goes to mainnet. Name any other cluster and it fails with error -32602.
-
-- Wallet Standard inputs carry their own `chain`, like `solana:devnet`.
-- On the provider, `changeCluster(cluster)` sets the cluster for every request the page makes after it. `cluster` is `"mainnet"`, `"devnet"` or `"testnet"`, and it resolves to `{ cluster }`.
-
 ## Wallet Standard
-
-Aria's Wallet Standard wallet comes with these features:
-
-| Feature | What it does |
-| --- | --- |
-| `standard:connect` | Connects the site; resolves to `{ accounts }` |
-| `standard:disconnect` | Ends the site's Solana connection for this browser session |
-| `standard:events` | `on("change", listener)`: called with `{ accounts }` when the site connects, disconnects or the user switches wallets |
-| `solana:signTransaction` | Signs one or more transactions (legacy and version 0); returns `[{ signedTransaction }]` |
-| `solana:signMessage` | Signs messages; returns `[{ signedMessage, signature }]` |
-| `solana:signAndSendTransaction` | Signs and sends through Aria's RPC; returns `[{ signature }]`, the signature's bytes |
-
-Each account's `chains` are `solana:mainnet`, `solana:devnet` and `solana:testnet`.
 
 ```javascript
 import { getWallets } from "@wallet-standard/app";
@@ -58,32 +38,15 @@ If you pass several transactions in one `signTransaction` call, they all have to
 const provider = window.aria.solana;
 
 const { publicKey } = await provider.connect();
-console.log(publicKey.toBase58());
 
 // A web3.js Transaction or VersionedTransaction
 const { signature } = await provider.signAndSendTransaction(transaction);
 
 const signed = await provider.signTransaction(transaction);
 const signedAll = await provider.signAllTransactions([tx1, tx2]);
-
-const message = new TextEncoder().encode("Sign in to My dApp");
-const { signature: messageSignature } = await provider.signMessage(message);
 ```
 
-| Method | Returns |
-| --- | --- |
-| `connect(options?)` | `{ publicKey }`. With `{ onlyIfTrusted: true }`, it throws unless this page has already connected. |
-| `disconnect()` | Ends the site's Solana connection for this browser session |
-| `signTransaction(transaction)` | The signed transaction, as the same class you passed (web3.js `Transaction` or `VersionedTransaction`) |
-| `signAllTransactions(transactions)` | The signed transactions, each as the class you passed |
-| `signAndSendTransaction(transaction, options?)` | `{ signature }`, a base58 string. Aria sends it through its own RPC; `options` isn't used. |
-| `signMessage(message, display?)` | `{ signature }`, a `Uint8Array`. `message` is a `Uint8Array`. |
-| `changeCluster(cluster)` | `{ cluster }` |
-| `request({ method, params })` | The same methods by name: `connect`, `disconnect`, `changeCluster`, `signTransaction`, `signAllTransactions`, `signMessage`, `signAndSendTransaction` |
-
-`publicKey` is Aria's own object with `toBase58()`, `toString()`, `toBytes()`, `toBuffer()` and `equals()`. If your code needs a web3.js `PublicKey`, you'll have to make one from it. The provider also has `publicKey` and `isConnected` properties.
-
-### Events
+`publicKey` is Aria's own object with `toBase58()`, `toString()`, `toBytes()`, `toBuffer()` and `equals()`. If your code needs a web3.js `PublicKey`, make one from it.
 
 ```javascript
 provider.on("connect", ({ publicKey }) => {});
@@ -91,20 +54,17 @@ provider.on("accountChanged", (publicKey) => {});
 provider.on("disconnect", () => {});
 ```
 
-- `connect`: your site connected, in this tab or another of its tabs.
-- `accountChanged`: your user switched wallets in Aria.
-- `disconnect`: your site disconnected, or your user removed it from Connected Apps.
+## Clusters
 
-## Approvals and errors
+Aria has RPCs for `solana:mainnet`, `solana:devnet` and `solana:testnet`. If a request doesn't name a cluster, it goes to mainnet. Name any other cluster and it fails with -32602.
 
-`connect()` shows your user the connect screen unless they've already approved your site in this browser session, in any chain family, or they've turned **Skip connection prompts** on in Aria's Default Behavior. The screen names the cluster. There's more on that in [Connecting to sites](/aria/connecting-to-sites).
+- Wallet Standard inputs carry their own `chain`, like `solana:devnet`.
+- On the provider, `changeCluster(cluster)` sets the cluster for every request the page makes after it. `cluster` is `"mainnet"`, `"devnet"` or `"testnet"`.
 
-Every signing request needs your site to be connected. It shows a signing screen with the transaction's instructions and simulated balance changes, unless signing prompts are off for your site.
+## Approvals
 
-| Error | Cause |
-| --- | --- |
-| `Wallet not connected` | A provider signing call before `connect()` on this page |
-| 4100 `This site is not connected. Connect before signing.` | A signing request from a site that isn't connected |
-| 4001 `User rejected the connection request`, `User rejected the signing request`, `User rejected the transaction` | The user rejected the screen |
-| -32602 | An unknown cluster, or a `signMessage` whose bytes are a Solana transaction. Aria won't sign a transaction as a message. |
-| `Request <method> timed out` | No answer within 3 minutes. An approval screen closes after 2. |
+`connect()` shows your users the connect screen, which names the cluster, unless [Connect](/aria/developers/connect#one-approval-per-site) says otherwise.
+
+Every signing request needs your site to be connected. It shows a signing screen with the transaction's instructions and simulated balance changes, unless your users have turned signing prompts off for your site.
+
+[The window.solana reference](/aria/developers/reference/solana) has every feature and method.

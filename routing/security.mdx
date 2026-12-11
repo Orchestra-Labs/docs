@@ -25,14 +25,18 @@ The output goes to `receiverAddress` in the build request, or to `userAddress` i
 
 ## Recipients are checked
 
-We check addresses against their chain. On Cosmos chains whose address prefix we know, the recipient's prefix has to match the destination chain. On the others, we only check the address format. If a route ends on a different kind of chain from where it starts, you need to send an explicit `receiverAddress` at build time.
+We check addresses against their chain. On Cosmos chains whose address prefix we know, the recipient's prefix has to match the destination chain. Everywhere else, we only check the address format. If a route ends on a different kind of chain from where it starts, you need to send an explicit `receiverAddress` at build time.
 
 ## Only the sender sees a route
 
 We only answer route progress, retries, continuations and fee retries for the address that built and submitted the route.
 
-Progress, retries, continuation reports, fee retry reports and the stranded-funds calls also need a signed proof that whoever's calling controls that address. See [Access and headers](/routing/access).
+Progress, retries, continuation reports, fee retry reports and the stranded-funds calls also need a signed proof that whoever's calling controls that address. See [Signed proofs](/routing/guides/signed-proofs).
 
 ## Calls from browsers
 
 We don't allow cross-origin browser requests from other sites today, so a web page can't call the API directly. Call it from your own server or a native app.
+
+## Reporting a security issue
+
+Email [dblackstone@orchestralabs.org](mailto:dblackstone@orchestralabs.org?subject=Security%20report). See [Status and support](/routing/reference/status-and-support).
