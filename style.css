@@ -7,9 +7,7 @@ a[href*="utm_campaign=poweredBy"] { display: none !important; }
   display: block; text-align: center; font-size: 0.875rem; color: rgb(255 255 255 / 0.5);
 }
 
-/* Header button: same pill as orchestralabs.org's (blue, dark text, no arrow) */
-#topbar-cta-button a { padding: 0.625rem 1.5rem !important; font-size: 1rem !important; font-weight: 600 !important; }
-#topbar-cta-button a > span:first-child { background-color: #61CBF4 !important; border-radius: 9999px !important; }
-#topbar-cta-button a:hover > span:first-child { background-color: #43ADD6 !important; opacity: 1 !important; }
-#topbar-cta-button a .text-white { color: #18181B !important; }
-#topbar-cta-button a svg { display: none !important; }
+/* Search sits at the right end of the tab row (wide screens) */
+@media (min-width: 1024px) {
+  #search-bar-entry { position: fixed !important; top: 74px; right: 4rem; width: 18rem !important; z-index: 30; }
+}
