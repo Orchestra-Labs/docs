@@ -41,7 +41,7 @@ A few failures still come back as 200, with `success` false: a failed broadcast 
 | `ROUTE_REFUSED` | 404 | From `/routes/find`: a token's details disagree between sources, so it can't be quoted safely. | Try another token. |
 | `QUOTE_NOT_FOUND` | 404 | No stored route or built transactions match, or the quote expired before prepare. | Find routes or build again. |
 | `QUOTE_EXPIRED` | 410 | The route's quote expired or is no longer stored, or a swap price moved past what the quote allows. | Find routes again. |
-| `BUILD_FAILED` | 400 | The route sent differs from the stored quote, the wallet lacks gas for a later signing, or a continuation transaction couldn't be built. | Send the route exactly as returned, add gas, or pick another route. |
+| `BUILD_FAILED` | 400 | The route sent differs from the stored quote, the recipient isn't the one it was quoted for, the wallet lacks gas for a later signing, or a continuation transaction couldn't be built. | Send the route and recipient exactly as quoted, add gas, or pick another route. |
 | `ROUTE_REFUSED` | 422 | From the build: a bridge, swap venue or step refused this route. | Build the next route in the list. |
 | `SIGNER_INFO_MISSING` | 400 | Preparing the signing payloads failed. | Check `chainSigners` and `signerInfo`. |
 | `DUPLICATE_SUBMISSION` | 409 | The route was already submitted by another address or is being submitted now, or the stranded route it continues was already continued. | Follow the route's progress. |

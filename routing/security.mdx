@@ -21,7 +21,7 @@ When you build, we check the route you send against the copy we stored when we q
 
 We take the slippage tolerance, owed fees, gas top-ups and exact-output amounts from our stored copy, so changing them in the route you send has no effect.
 
-The output goes to `receiverAddress` in the build request, or to `userAddress` if there isn't one. Send the recipient the route was quoted for.
+The output goes to `receiverAddress` in the build request, or to `userAddress` if there isn't one. If that's a different recipient from the one the route was quoted for, we refuse the build with a 400 `BUILD_FAILED`. That holds for routes from find, continue and return quotes, and EVM addresses match whatever their case.
 
 ## Recipients are checked
 
