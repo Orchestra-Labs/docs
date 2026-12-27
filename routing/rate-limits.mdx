@@ -1,9 +1,9 @@
 ---
 title: "Rate limits"
-description: "The limits we enforce today, all counted per IP address."
+description: "We count requests from the same IP address together."
 ---
 
-We don't have per-client limits yet, because we don't have API keys yet. For now, we count every limit per IP address.
+If your app sends requests through one server, your users share that server's limits.
 
 | Limit | Applies to |
 | --- | --- |

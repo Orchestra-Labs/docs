@@ -1,10 +1,10 @@
 openapi: 3.0.3
 info:
   title: Orchestra Labs Routing API
-  version: 2.17.19
+  version: 2.17.19-29
   description: >
-    Cross-chain routes between Ethereum and other EVM chains, Solana, Bitcoin and Cosmos chains.
-    We quote and build the transactions, and your user's wallet signs them.
+    We find routes between EVM chains, Solana, Bitcoin and Cosmos chains.
+    We build the transactions for your user's wallet to sign.
 servers:
   - url: https://api.bridge.orchestralabs.org/api/v1
     description: Production
@@ -1275,13 +1275,15 @@ components:
           $ref: '#/components/schemas/TokenInput'
         fromAmount:
           type: string
-          description: Send mode, in base units. Fees come out of it, so exactly this amount leaves the wallet.
+          description: >
+            Enter the amount to spend as a string of digits from 1 through 10^27 in the source token's base units.
+            Each bridge sets its own minimum. Fees in another coin require a separate balance.
           example: '100000000'
         toAmount:
           type: string
           description: >
-            Receive mode, in base units. We size routes so at least this amount arrives, and `exactOutput` on
-            each route tells you whether it's exactly this amount.
+            Enter the amount to receive as a string of digits from 1 through 10^27 in the destination token's base units.
+            The recipient can get more unless the route has `exactOutput` set to true.
         userAddress:
           type: string
           description: The sender's address on the source chain.
@@ -1501,7 +1503,9 @@ components:
           description: Gas for this step comes from the wallet's balance rather than the amount sent.
         sourceNativeFee:
           type: object
-          description: A bridge fee in the source chain's native coin, paid on top of the amount.
+          description: >
+            Your user pays this fee separately in the source chain's native coin. The corresponding Bridge Fee
+            in `feeCosts` represents the same charge.
           properties:
             denom:
               type: string

@@ -1,27 +1,25 @@
 ---
-title: "Swap"
-description: "Swap one coin for another, on the same chain or across chains."
+title: "Swap coins"
+description: "You can exchange coins in your wallet and choose which network to receive them on."
 ---
 
-Swap is Send with you as the recipient. It's the same screen, so it works on the same chain or across chains.
+## Make a swap
 
-<Steps>
-  <Step title="Open Swap">
-    Click **Swap** in the bottom bar, or on the balance card on the Home screen. It turns on once you've got a balance.
-  </Step>
-  <Step title="Pick the coins">
-    Choose the coin you're paying with in **You send** and the coin you want in **You get**. The arrows between them switch the two.
-  </Step>
-  <Step title="Enter the amount">
-    Type an amount in either field. **Max** fills in your whole balance less the fee.
-  </Step>
-  <Step title="Review it">
-    Click **Review swap**. Check what you'll get, the minimum you'll receive and the fee, then click **Approve**.
-  </Step>
-</Steps>
+1. Click **Swap** on the Home screen or in the bottom bar.
+2. Choose the coin and network for **You send** and **You get**.
+3. Enter the amount you want to spend or receive. **Max** uses your available balance on the sending network.
+4. Click **Review swap**. Check the minimum you'll receive and the fee, then click **Approve**.
 
 {/* SCREENSHOT: Swap, the form with You send and You get filled in and Details open showing Rate, Minimum received, Slippage and Price impact */}
 
-Click **Details** under the fee to see the rate, the minimum you'll receive, the slippage, the price impact and the route's steps. You can change the slippage there.
+The arrows reverse both coins and networks. If you selected **Max**, the amount changes to match the balance on the new sending network.
 
-If the price moves before you approve, the review screen shows the new quote, and your next **Approve** signs that one.
+## Check the price and fees
+
+Open **Details** under the fee to see the exchange rate and each step of the swap. **Slippage** sets how far the price can move against you before the swap stops. Check the minimum you'll receive after changing it.
+
+Our usual routing fee is 0.25% of the amount you send. We cap it at $5 when we can price the coin. Network and exchange fees can also apply.
+
+## If the quote expires
+
+Get a new quote and check the amounts again. If you already approved the swap, [check its progress](/aria/send#if-your-transfer-is-delayed) before you try again.

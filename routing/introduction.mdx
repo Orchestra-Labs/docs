@@ -1,6 +1,6 @@
 ---
 title: "Introduction"
-description: "Cross-chain routes for your wallet or app. We build the transactions and your user's wallet signs them."
+description: "We find a route between the tokens your user chooses and build the transactions for their wallet to sign."
 ---
 
 We find the best way to move a token from one chain to another, and we build the transactions that do it. It's the routing behind Aria Wallet, and it's open to other wallets and apps.
@@ -9,11 +9,11 @@ You ask for a route and we send back up to three, ranked. You pick one and we bu
 
 ## Chains
 
-You can route between Ethereum and other EVM chains such as BNB Smart Chain, Base, Arbitrum and Polygon, Solana, Bitcoin and Cosmos chains, all in one request. [Supported chains and tokens](/routing/reference/supported-chains) lists every chain ID.
+You can route between Ethereum and other EVM chains such as BNB Smart Chain, Base, Arbitrum and Polygon, Solana, Bitcoin and Cosmos chains, all in one request. [Supported chains and tokens](/routing/reference/supported-chains) has examples and a link to the full registry.
 
 ## Bridges and swaps
 
-A route can combine these bridges:
+We can combine several bridges in one route.
 
 - IBC
 - Circle CCTP
@@ -27,7 +27,7 @@ A route can combine these bridges:
 - Peggy
 - Cronos bridge
 
-And swaps on Osmosis, Jupiter, OpenOcean, KyberSwap and Uniswap.
+For swaps, we use Osmosis, Jupiter, OpenOcean, KyberSwap and Uniswap.
 
 ## How we pick a route
 
@@ -68,12 +68,12 @@ sequenceDiagram
     Get access and run your first route.
   </Card>
   <Card title="Supported chains" icon="link" href="/routing/reference/supported-chains">
-    Every chain ID, and how to find a token's.
+    Look up the chain and token IDs for your request.
   </Card>
   <Card title="Fees" icon="receipt" href="/routing/fees">
     We take 0.25% of what your user sends, up to $5 a route.
   </Card>
   <Card title="API reference" icon="code" href="/api-reference/routes/find-routes">
-    Every endpoint, with a playground.
+    Try a request and inspect the response.
   </Card>
 </Columns>

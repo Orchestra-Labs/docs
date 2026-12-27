@@ -1,24 +1,25 @@
 ---
 title: "Fees"
-description: "We take 0.25% of what your user sends, up to $5 a route."
+description: "We charge 0.25% on a swap and cap the fee at $5 when we can price the token."
 ---
 
 ## The routing fee
 
-We take 0.25% of what your user sends, up to $5 a route. It comes out of what they send, so exactly the amount they entered leaves their wallet.
+We take 0.25% of the amount your user sends. For example, on a $100 swap, we take $0.25 and the rest covers the swap and any other costs in that token.
 
-The $5 cap is converted into whatever token they're sending, at the current price. If we can't price it, it's 0.25% with no cap.
+We cap the fee at $5 when we can price the token. Otherwise, we charge 0.25% without a cap.
 
 It's paid on the source chain, in the token they send. If that's a Cosmos chain that won't take the token for fees, they pay in the chain's own fee token instead.
 
 ## Routes with no fee
 
-A single transfer (one token on its own chain, or one IBC hop) is free. Anything with a swap, a bridge or more than one step pays the fee.
+We don't charge a routing fee for a transfer on the same chain that doesn't involve a swap, or for a single IBC transfer. Network fees still apply.
 
-A route is also free when:
+We also leave out the routing fee in these cases.
 
-- their wallet can't cover the fee as well as the amount and gas. You'll see a note about it in the route's `warnings`.
-- your user has fee-free routing, below.
+- Your user's balance can't cover the fee, the transfer and gas. Check the route's `warnings`.
+- The Bitcoin fee would be too small to create a separate output. We omit the `Routing Fee` entry from the quote and `feeOutput` from the PSBT.
+- Your user has a [fee waiver](#fee-free-routing).
 
 ## Fee-free routing
 
@@ -34,7 +35,7 @@ Their next route that carries a fee collects what they owe as well. We price it 
 
 ## Where to see it
 
-You'll see the fee on every route before your user commits:
+Check the quote before you ask your user to sign.
 
 - `totalFees.breakdown.routingServiceFee` is the fee in USD.
 - In a step's `feeCosts` there's an entry named `Routing Fee` with the amount in base units. If it has an `owed` part, that's what pays earlier fees.
@@ -55,4 +56,8 @@ If a route fails after the fee's been paid, we ask for it to be refunded to the 
 
 ## Other costs
 
-Your users pay network gas in each chain's native coin, like any transaction. On some routes we buy gas for a later chain out of what they send (see [gas top-ups](/routing/concepts/routes-and-ranking#gas-checks)). Bridges and swap venues charge their own fees too. Those come out of the amount, and you'll find them in each step's `feeCosts`.
+For a Bitcoin deposit, we deduct the network fee from the amount your user sends. For a deBridge order funded with SOL, that amount also covers the transaction fee and the SOL needed to open the order's accounts.
+
+If a bridge charges a separate fee in the source chain's native coin, you'll see `sourceNativeFee` on the step. For example, deBridge's fixed fee appears as `Bridge Fee` in `feeCosts`. Both fields describe the same charge. Count it once.
+
+On some routes we use part of the amount to [buy gas for a later step](/routing/concepts/routes-and-ranking#gas-checks). Check each step's `feeCosts` for the fees that bridges and swap venues charge.

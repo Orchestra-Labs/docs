@@ -1,5 +1,5 @@
 # Orchestra Labs docs
 
-Source for the Bridge Router API and Aria wallet docs, published with Mintlify.
+Aria Wallet opens with the browser extension guides in `aria/`. Developers has the wallet integration guides in `aria/developers/`, the Routing guides in `routing/` and the OpenAPI reference in `api-reference/`. Both sections are public.
 
-Preview locally: `npx mint dev` (Node 22).
+Use Node 22 and run `npx mint dev` to preview. Check changes with `npx mint validate` and `npx mint broken-links`.

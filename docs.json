@@ -17,137 +17,49 @@
     "family": "Inter"
   },
   "navigation": {
-    "tabs": [
+    "products": [
       {
-        "tab": "Routing API",
-        "icon": "route",
+        "product": "Aria Wallet",
+        "icon": "wallet",
         "groups": [
           {
             "group": "Get started",
             "pages": [
-              "routing/introduction",
-              "routing/quickstart"
+              "aria/index",
+              "aria/getting-started/installation",
+              "aria/getting-started/create-wallet",
+              "aria/getting-started/import-wallet",
+              "aria/getting-started/backup-recovery"
             ]
           },
           {
-            "group": "Guides",
+            "group": "Use your wallet",
             "pages": [
-              "routing/guides/sign-and-submit",
-              "routing/guides/signed-proofs",
-              "routing/guides/track-a-route",
-              "routing/guides/continuations",
-              "routing/guides/stranded-funds",
-              "routing/guides/fee-retries"
+              "aria/send",
+              "aria/swap",
+              "aria/stake",
+              "aria/ai-chat",
+              "aria/connecting-to-sites",
+              "aria/supported-chains"
             ]
           },
           {
-            "group": "Concepts",
+            "group": "Get help",
             "pages": [
-              "routing/concepts/routes-and-ranking",
-              "routing/concepts/exact-amounts",
-              "routing/concepts/multi-step-routes",
-              "routing/fees",
-              "routing/security"
-            ]
-          },
-          {
-            "group": "Reference",
-            "pages": [
-              "routing/reference/supported-chains",
-              "routing/reference/limits",
-              "routing/access",
-              "routing/errors",
-              "routing/rate-limits",
-              "routing/reference/status-and-support",
-              {
-                "group": "API reference",
-                "openapi": "/api-reference/openapi.yaml",
-                "pages": [
-                  {
-                    "group": "Routes",
-                    "pages": [
-                      "POST /routes/find",
-                      "GET /quotes/{quoteId}",
-                      "POST /quotes/{quoteId}/refresh",
-                      "POST /routes/resume"
-                    ]
-                  },
-                  {
-                    "group": "Transactions",
-                    "pages": [
-                      "POST /transaction/build",
-                      "POST /transaction/submit",
-                      "POST /transaction/prepare",
-                      "POST /transaction/submit-signatures",
-                      "POST /transaction/simulate"
-                    ]
-                  },
-                  {
-                    "group": "Tracking",
-                    "pages": [
-                      "GET /transaction/recovery/{routeId}",
-                      "GET /transaction/stranded",
-                      "GET /transaction/status-stream/{routeId}",
-                      "POST /transaction/status",
-                      "POST /transaction/continuation",
-                      "POST /transaction/continuation/ack",
-                      "POST /transaction/retry/{routeId}",
-                      "POST /transaction/fee-retry",
-                      "POST /transaction/fee-retry/ack"
-                    ]
-                  },
-                  {
-                    "group": "Health",
-                    "pages": [
-                      "GET /health"
-                    ]
-                  }
-                ]
-              }
+              "aria/forgot-password",
+              "aria/support"
             ]
           }
         ]
       },
       {
-        "tab": "Aria wallet",
-        "icon": "wallet",
-        "groups": [
+        "product": "Developers",
+        "icon": "code",
+        "tabs": [
           {
-            "group": "Using Aria",
-            "pages": [
-              "aria/index",
-              {
-                "group": "Get started",
-                "pages": [
-                  "aria/getting-started/installation",
-                  "aria/getting-started/create-wallet",
-                  "aria/getting-started/import-wallet",
-                  "aria/getting-started/backup-recovery"
-                ]
-              },
-              {
-                "group": "Everyday",
-                "pages": [
-                  "aria/send",
-                  "aria/swap",
-                  "aria/stake",
-                  "aria/ai-chat",
-                  "aria/connecting-to-sites",
-                  "aria/supported-chains"
-                ]
-              },
-              {
-                "group": "Help",
-                "pages": [
-                  "aria/forgot-password",
-                  "aria/support"
-                ]
-              }
-            ]
-          },
-          {
-            "group": "For developers",
-            "pages": [
+            "tab": "Wallet integration",
+            "icon": "plug",
+            "groups": [
               {
                 "group": "Connect",
                 "pages": [
@@ -185,6 +97,96 @@
                 ]
               }
             ]
+          },
+          {
+            "tab": "Routing API",
+            "icon": "route",
+            "groups": [
+              {
+                "group": "Get started",
+                "pages": [
+                  "routing/introduction",
+                  "routing/quickstart"
+                ]
+              },
+              {
+                "group": "Guides",
+                "pages": [
+                  "routing/guides/sign-and-submit",
+                  "routing/guides/signed-proofs",
+                  "routing/guides/track-a-route",
+                  "routing/guides/continuations",
+                  "routing/guides/stranded-funds",
+                  "routing/guides/fee-retries"
+                ]
+              },
+              {
+                "group": "Concepts",
+                "pages": [
+                  "routing/concepts/routes-and-ranking",
+                  "routing/concepts/exact-amounts",
+                  "routing/concepts/multi-step-routes",
+                  "routing/fees",
+                  "routing/security"
+                ]
+              },
+              {
+                "group": "Reference",
+                "pages": [
+                  "routing/reference/supported-chains",
+                  "routing/reference/limits",
+                  "routing/access",
+                  "routing/errors",
+                  "routing/rate-limits",
+                  "routing/reference/status-and-support",
+                  {
+                    "group": "API reference",
+                    "openapi": "/api-reference/openapi.yaml",
+                    "pages": [
+                      {
+                        "group": "Routes",
+                        "pages": [
+                          "POST /routes/find",
+                          "GET /quotes/{quoteId}",
+                          "POST /quotes/{quoteId}/refresh",
+                          "POST /routes/resume"
+                        ]
+                      },
+                      {
+                        "group": "Transactions",
+                        "pages": [
+                          "POST /transaction/build",
+                          "POST /transaction/submit",
+                          "POST /transaction/prepare",
+                          "POST /transaction/submit-signatures",
+                          "POST /transaction/simulate"
+                        ]
+                      },
+                      {
+                        "group": "Tracking",
+                        "pages": [
+                          "GET /transaction/recovery/{routeId}",
+                          "GET /transaction/stranded",
+                          "GET /transaction/status-stream/{routeId}",
+                          "POST /transaction/status",
+                          "POST /transaction/continuation",
+                          "POST /transaction/continuation/ack",
+                          "POST /transaction/retry/{routeId}",
+                          "POST /transaction/fee-retry",
+                          "POST /transaction/fee-retry/ack"
+                        ]
+                      },
+                      {
+                        "group": "Health",
+                        "pages": [
+                          "GET /health"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
           }
         ]
       }
@@ -207,8 +209,8 @@
   "navbar": {
     "links": [
       {
-        "label": "Request API access",
-        "href": "mailto:dblackstone@orchestralabs.org?subject=Bridge%20Router%20API%20access"
+        "label": "Contact support",
+        "href": "/aria/support"
       }
     ]
   },

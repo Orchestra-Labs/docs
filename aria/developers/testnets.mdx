@@ -1,6 +1,6 @@
 ---
 title: "Testnets"
-description: "Switch Aria to testnet, and the test networks you can use in each chain family."
+description: "Choose a test network for your app and check the balances in your wallet."
 ---
 
 ## Switch Aria to testnet
@@ -22,7 +22,7 @@ Your site doesn't need the switch. The injected providers reach testnet chains w
 
 ### EVM
 
-Every testnet in the registry. These are the main ones:
+You can use these networks to test your EVM connection.
 
 | Testnet | Chain ID |
 | --- | --- |
@@ -35,7 +35,7 @@ Every testnet in the registry. These are the main ones:
 | OP Sepolia | 11155420 |
 | Avalanche Fuji | 43113 |
 
-Switch to one with `wallet_switchEthereumChain`. The full list is at [`/chains?chain_type=eip155`](https://registry.orchestralabs.org/chains?chain_type=eip155), under `testnet`.
+Switch to one with `wallet_switchEthereumChain`. The full list is at [`/chains?chain_type=eip155`](https://registry.orchestralabs.org/chains?chain_type=eip155), under `data.testnet`.
 
 ### Solana
 
@@ -47,7 +47,7 @@ Testnet and signet. Call `switchNetwork("testnet")` or `switchNetwork("signet")`
 
 ### Cosmos
 
-Every Cosmos testnet in the registry. Use its chain ID in `enable()` and `getKey()` as you would a mainnet's. The full list is at [`/chains?chain_type=cosmos`](https://registry.orchestralabs.org/chains?chain_type=cosmos), under `testnet`.
+Use the testnet's chain ID in `enable()` and `getKey()` as you would a mainnet's. The full list is at [`/chains?chain_type=cosmos`](https://registry.orchestralabs.org/chains?chain_type=cosmos), under `data.testnet`.
 
 ### Monero
 

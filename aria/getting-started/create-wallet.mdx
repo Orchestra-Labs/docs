@@ -1,107 +1,32 @@
 ---
 title: "Create a wallet"
-description: "Set up a new Aria wallet with a password and a recovery phrase."
+description: "You'll need a password to unlock this device and a recovery phrase to restore your wallet on another one."
 ---
 
-## Overview
+## Set a password
 
-It takes three steps: you set a password, view your recovery phrase, then verify you saved it. Start from **Create wallet** on the welcome screen.
+On the welcome screen, click **Create wallet**. Enter a new password of at least 8 characters, confirm it and click **Next**.
 
 {/* SCREENSHOT: Welcome to Aria, the welcome screen with Create wallet and Import existing */}
 
+## Save your recovery phrase
+
 <Warning>
-  If you ever lose access, your recovery phrase is the only way to get your wallet back. Write it down, keep it somewhere secure and never share it with anyone.
+  Anyone with these words can use your wallet. Keep them private. We'll never ask for them.
 </Warning>
 
-## Step 1: Set password
-
-Your password protects the wallet on this device.
-
-It needs to be at least 8 characters. That's the only thing Aria checks, so mixing in letters, numbers and symbols is up to you. We'd recommend it.
-
-<Steps>
-  <Step title="Enter a password">
-    Type it in the **New password (8 characters min)** field. If it's shorter, you'll see "Password must be at least 8 characters".
-  </Step>
-  <Step title="Confirm it">
-    Type it again in the **Confirm password** field. If the two don't match, Aria shows "Passwords do not match".
-  </Step>
-  <Step title="Continue">
-    Click **Next**.
-  </Step>
-</Steps>
-
-<Note>
-  This password stays on your device. If you forget it, you can restore the wallet with your recovery phrase.
-</Note>
-
-## Step 2: View phrase
-
-Your recovery phrase (people also call it a seed phrase or mnemonic) is a list of words that can restore your whole wallet. Pick **12 Words** or **24 Words**. It starts on 12.
-
-| Length | When to use it |
-| --- | --- |
-| 12 words | Easier to write down. |
-| 24 words | A longer phrase, for those who want the extra margin. |
-
-The words stay hidden until you click **Show seed phrase**.
+1. Choose **12 Words** or **24 Words**. The default is 12.
+2. When nobody else can see your screen, click **Show seed phrase**.
+3. Write down the words in order. Check your copy against the screen, then click **Next**.
 
 {/* SCREENSHOT: Create wallet, View phrase step with the 12 Words / 24 Words choice and the phrase hidden behind Show seed phrase */}
 
-<Steps>
-  <Step title="Write down each word">
-    Write them down in the exact order you see them.
-  </Step>
-  <Step title="Check your copy">
-    Go back over each word and make sure you got it right.
-  </Step>
-  <Step title="Store it safely">
-    Keep the phrase somewhere secure and off your computer.
-  </Step>
-  <Step title="Continue">
-    Once it's saved, click **Next**.
-  </Step>
-</Steps>
+## Check your copy
 
-<Warning>
-  Never share your recovery phrase with anyone or type it into a website. Don't keep it in a text file, email or cloud storage, and don't take a screenshot of it.
-</Warning>
-
-## Step 3: Verify phrase
-
-Aria shows your phrase again with 3 words blanked out, picked at random. Fill them in from the copy you saved.
+Fill in the three missing words from your copy and click **Next**. If a word doesn't match, click **Back** to check it.
 
 {/* SCREENSHOT: Create wallet, Verify phrase step with 3 blank words to fill in */}
 
-- Type them in lowercase, exactly as shown.
-- The spelling has to be right.
-- **Next** turns on once all 3 words match.
+Store your copy somewhere safe, away from your computer. Avoid screenshots, email and online notes.
 
-<Tip>
-  If a word gets marked wrong, check that you wrote down the right words in the right order. **Back** takes you to the phrase again.
-</Tip>
-
-## Setup complete
-
-Once you've verified the phrase, Aria shows "Your wallet was created successfully" and your wallet's ready.
-
-- You can receive tokens at your new addresses.
-- You can [send and receive](/aria/send), [swap](/aria/swap) and [stake](/aria/stake) from the wallet.
-- Pick the chains you use in **Settings → Manage Chains**.
-
-## Security tips
-
-<AccordionGroup>
-  <Accordion title="Store several copies">
-    Keep your recovery phrase in more than one secure place, like a fireproof safe or a safety deposit box.
-  </Accordion>
-  <Accordion title="Use a metal backup">
-    If you're keeping it for the long term, engrave it on a metal plate. Water and fire can ruin paper.
-  </Accordion>
-  <Accordion title="Test your backup">
-    Before you put large amounts in, restore the wallet from your phrase on another device and make sure it works.
-  </Accordion>
-  <Accordion title="Set the auto-lock timer">
-    Set the **Auto-Lock Timer** in **Settings → Security & Privacy** and the wallet locks itself after 1, 5, 15 or 30 minutes, or 1 hour, whichever you pick.
-  </Accordion>
-</AccordionGroup>
+To find the address for your first deposit, open [Deposit](/aria/send#receive) on the Home screen.

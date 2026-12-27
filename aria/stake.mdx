@@ -1,47 +1,29 @@
 ---
-title: "Stake"
-description: "Stake your coins, claim rewards and unstake."
+title: "Stake and claim rewards"
+description: "You can stake SOL, ETH through Lido, and coins on Cosmos networks from the Earn tab."
 ---
-
-You can stake ETH through Lido, SOL on Solana, and the staking coins of Cosmos chains. It all starts from the **Earn** tab in the bottom bar.
 
 ## Stake
 
-<Steps>
-  <Step title="Open the Stake page">
-    On **Earn**, click the staking card. If you haven't staked yet, it says **Start staking**.
-  </Step>
-  <Step title="Pick a coin">
-    Under **Coins you can stake**, click the coin. Aria lists that chain's validators or providers.
-  </Step>
-  <Step title="Pick a validator">
-    Click one to see its commission, uptime, unbonding time and APR. On Solana and Cosmos chains, you can click **Quick stake** instead and Aria picks a reliable validator for you.
-  </Step>
-  <Step title="Stake">
-    Click **Stake**, enter the amount (**Max** is there too) and confirm.
-  </Step>
-</Steps>
+1. Open **Earn** and click the staking card. If this is your first time, click **Start staking**.
+2. Under **Coins you can stake**, choose a coin.
+3. Select a validator or provider. Check the commission and how long you'll have to wait to withdraw. On Solana and Cosmos networks, **Quick stake** can pick a validator for you.
+4. Click **Stake**, enter the amount and review it before you approve.
 
 {/* SCREENSHOT: Validator detail, a validator's page with its APR, commission, unbonding period and the Stake button */}
 
-On a Cosmos validator that runs REStake, the stake sheet has an **Auto-compound rewards** switch. Turn it on and that validator's REStake bot can claim your rewards and stake them back with the same validator. It can't move or send your funds, and the permission has an end date that Aria shows you.
+Some Cosmos validators offer **Auto-compound rewards**. If you turn it on, the validator can claim your rewards and stake them again with the same validator until the permission expires.
 
 ## Claim rewards
 
-On **Earn**, click **Claim** to claim everything at once, or claim one chain from its row. Turn on **Restake Claimed Rewards** in **Settings → General** and these claims stake your rewards again.
+On Cosmos networks, open **Earn** and click **Claim** for all your rewards, or choose one network from the list. To have those rewards staked again, turn on **Restake Claimed Rewards** in **Settings → General**.
 
-You can also claim from a validator's page. Choose **To Wallet** or **To Restake** and click **Claim to Wallet** or **Claim to Restake**.
-
-Solana has no claim. Its rewards are added to your stake.
+On Solana, your rewards go straight into your stake.
 
 ## Unstake
 
-Open the validator's page from **Your stakes** and click **Unstake**.
+Open **Your stakes**, select the validator or provider and click **Unstake**. You may have to wait before you can spend the coins again.
 
-How long your coins take to come back depends on the chain, and the validator's page tells you before you stake:
-
-| Chain | Coming back |
-| --- | --- |
-| Lido (ETH) | A 1 to 5 day withdrawal queue |
-| Solana | At the end of the epoch. Solana unstakes whole stake accounts, so you unstake everything you staked with that validator, then click **Withdraw to Wallet** once the epoch ends. |
-| Cosmos chains | After the chain's unbonding period |
+- **Solana** unstakes the whole stake account. Once it's ready, click **Withdraw to Wallet**.
+- **Cosmos** networks each set their own waiting period. You can check it on the validator's page.
+- **Lido** puts your ETH withdrawal in a queue. Return to the provider's page to claim it when it's ready.

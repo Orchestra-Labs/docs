@@ -1,51 +1,39 @@
 ---
 title: "Send and receive"
-description: "Send coins to any address, on the same chain or another one, and get your own address to receive."
+description: "Use Send to pay someone and Deposit to find your own address."
 ---
 
 ## Send
 
-<Steps>
-  <Step title="Open Send">
-    On the Home screen, click **Send** on the balance card. It starts on the coin the card is showing.
-  </Step>
-  <Step title="Choose who gets it">
-    Click **Choose a recipient**. Paste an address, type a contact's name or scan a QR code, or pick from **Me**, **Recent** or your **Address book**. Then click **Continue**.
-  </Step>
-  <Step title="Enter the amount">
-    Type what you're sending in **You send**, or what they should receive in **They get**. **Max** fills in your whole balance less the fee.
-  </Step>
-  <Step title="Review it">
-    Click **Review send**. Check the amounts, the address and the fee, then click **Approve**.
-  </Step>
-</Steps>
+1. On the Home screen, choose the coin and click **Send**.
+2. Click **Choose a recipient**. Paste an address, scan a QR code or pick a contact. Click **Continue**.
+3. Check the network under **Sending to**. If the address works on several networks, choose the one the recipient gave you. If an exchange requires a memo, make sure you can include it.
+4. Enter the total you want to spend in **You send**, or the exact amount the recipient needs in **They get**.
+5. Click **Review send**. Check the address, network, amounts and fee. If you see an address warning, check with the recipient first. Click **Approve** when the details are correct.
 
 {/* SCREENSHOT: Send, the form filled in with a recipient, You send and They get amounts, and the fee line */}
 
-Aria works out which chain the address belongs to and shows **Sending to** with that chain. If the address fits more than one chain, you pick from **Select Destination Chain**.
+## Which amount should I enter?
 
-### Sending to another chain
+Say you're sending ATOM on Cosmos Hub and the fee is 0.004 ATOM when you approve.
 
-You can send a coin to an address on a different chain, and Aria finds the route. Click **Details** under the fee to see the rate, the minimum they'll receive, the slippage, the price impact and each step of the route. Once you approve, each step shows as it starts and finishes.
+- Enter 10 in **You send** and the recipient gets 9.996 ATOM.
+- Enter 10 in **They get** and you spend 10.004 ATOM.
 
-If a route stops partway, Aria tells you what landed and offers **Continue the remaining step**. That gets a fresh quote from where the coins stopped, for you to review before anything else is sent.
+If the fee changes, we keep the amount you entered. **Max** uses the balance on the sending network.
 
-### Warnings before you approve
-
-The review screen warns you when:
-
-- it's your first send to that address,
-- you've marked the address as wrong or a scam, or
-- it looks like an address you know but isn't.
-
-### Fee level
-
-Every transaction uses the fee level in **Settings → General → Fee Level**: **Low fee**, **Average** or **Fast**. It starts on Average.
+To change the fee level, open **Settings → General → Fee Level**. You can choose **Low fee**, **Average** or **Fast**.
 
 ## Receive
 
-On the Home screen, click **Deposit**. You'll see your chains, each with its address.
+1. Click **Deposit** on the Home screen.
+2. Choose the network the sender will use. If it's missing, click **Show other chains**, then **Enable**.
+3. Click the network to copy your address, or click the QR icon to show the code. Give the sender the network name along with the address.
 
-- Click a chain to copy its address.
-- Click its QR icon to show the address as a QR code.
-- Click **Show other chains** for the chains you haven't turned on, and **Enable** to add one.
+## If your transfer is delayed
+
+Check the transfer's status before sending again. If it's still pending, open the transaction link to check its progress. A delay alone doesn't mean the transfer failed.
+
+If part of the transfer went through, **Continue the remaining step** gets a new quote for the rest. Check the amount and fee before you approve it.
+
+If you still need help, [contact support](/aria/support) with the network and transaction ID.

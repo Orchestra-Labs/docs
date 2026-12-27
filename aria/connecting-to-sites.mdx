@@ -1,79 +1,38 @@
 ---
-title: "Connecting to sites"
-description: "What Aria shows when a site asks to connect, and how to manage connected sites."
+title: "Connect to a site"
+description: "Check what a site can do when you connect and how to remove its access."
 ---
 
-## One approval per site
+## Check the connection request
 
-When a site asks to connect, Aria opens a **Requesting Connection** screen, and that's where you approve or reject it.
-
-Once you approve, the site is connected on every chain family Aria has: EVM, Solana, Bitcoin and Cosmos. If it asks in another family later, Aria answers without showing you another screen. The approval lasts until you close the browser. After that, you'll be asked again the next time the site wants to connect, unless you've turned connection prompts off.
-
-## The connect screen
+On **Requesting Connection**, check the web address against the site you meant to use. A site can choose its own name and icon. If the address doesn't match, reject the request.
 
 {/* SCREENSHOT: Requesting Connection, a site's connect request with its icon, the domain in large type, the site's own name under it and the two permissions listed */}
 
-Up top you'll see the site's icon, its domain and, under the domain, the name the site gives itself.
+When you approve a browser connection, the site can see your wallet address and ask you to sign. That approval covers Ethereum and related networks, Solana, Bitcoin and Cosmos. By default, you'll be asked to connect again after you close the browser.
 
-- The domain comes from your browser. The site has no say in it. On `https` sites you see the host name. On anything else you see the scheme too, like `http://`, so a plain-http page can't pass itself off as the secure site with the same name.
-- The name is the page's title. The icon is the first one the page declares, or its `/favicon.ico`. If there's no icon, Aria shows the domain's first letter.
+## Before you sign
 
-<Warning>
-  The site picks its own name and icon, so check the domain before you approve.
-</Warning>
+Connecting alone doesn't approve a payment. Check what the site is asking you to sign, including the recipient and amount for a transfer. Reject any request you don't recognise.
 
-It also lists what you're allowing:
-
-- View your wallet address
-- Request transaction signatures
-
-### Networks
-
-The screen only names a network when the site asked for one:
-
-| Request | What the screen names |
-| --- | --- |
-| EVM (EIP-6963 or `window.ethereum`) | The network the site asked to add just before connecting, or the network Aria remembers for this site from an earlier visit. Otherwise, none. |
-| Solana and Bitcoin | The network the connection applies to, always |
-| Cosmos (`window.aria` or `window.keplr`) | The chains the site listed in its request |
-
-## Signatures
-
-A connected site still needs you to approve each signature, unless you've turned signing prompts off for it. If a site hasn't connected, it can't ask you for a signature at all.
-
-A Bitcoin PSBT that uses a non-default signature hash type always gets a screen, whatever your settings say. The screen tells you which type it is and what it lets other people change. Aria refuses `SIGHASH_NONE` outright.
-
-## Adding a network
-
-When a site asks Aria to add a network, you'll see a screen titled **Add Network**. It shows the site's domain and the network the way the site described it: chain ID, RPC and, for Cosmos chains, REST. Aria doesn't check any of it.
+If the site asks to **Add Network**, check the network details and who runs it before you agree. For a Cosmos network, the server the site suggests can see your address and transactions.
 
 {/* SCREENSHOT: Add Network, a site's request to add a chain, showing the domain, chain ID and RPC */}
 
-- **EVM**: Aria only saves the chain ID, so the site can switch to it. It doesn't use the site's RPC, and the network starts working once it's on Aria's own list.
-- **Cosmos**: Aria uses the site's details for this network, so that RPC sees your address and the transactions you send there. It's added for that site only.
-
-Only add networks from sites you trust.
-
 ## WalletConnect connections
 
-Apps that connect over WalletConnect get their own **Requesting Connection** screen. It shows the icon the app sends, the address WalletConnect saw the request come from, and WalletConnect's domain check: **Verified**, **Cannot Verify Domain**, **Invalid Domain** or **Potential threat**. If the app claims a different address, the screen tells you.
+If a site gives you a WalletConnect link, open **Settings → Security & Privacy → App Permissions**. Paste the link into the **WalletConnect** field and click **Connect**. Check the web address before you approve.
 
-## Managing connected sites
+Open **Pending approvals** to return to a request. To end an active session, disconnect the app under **Connected Apps**. Removing a saved pairing alone won't end the session.
 
-You'll find them in **Settings → Security & Privacy → App Permissions**.
+## Change or remove access
+
+Open **Settings → Security & Privacy → App Permissions**. Under **Connected Apps**, choose **Remove** to disconnect a site across all networks.
 
 {/* SCREENSHOT: App Permissions, the Default Behavior switches, the Connected Apps list with one site's Skip switches and Remove button, and the Aria AI tools section */}
 
-- **Default Behavior**: **Skip connection prompts** and **Skip signing prompts**. Every new site starts with these. Turn **Skip connection prompts** on and any site that asks gets connected without a screen.
-- **Connected Apps**: every site you've connected, plus your WalletConnect sessions. Each site has its own **Skip connection prompts** and **Skip signing prompts** switches and a **Remove** button. **Apply defaults** puts every site back on the Default Behavior.
-- **Aria AI tools**: the tools connected apps have registered for Aria AI, each with a **Remove** button.
-
-A site's own **Skip signing prompts** switch covers all its signing requests. Its own **Skip connection prompts** switch only covers its Cosmos connect requests. Its EVM, Solana and Bitcoin connect requests follow the Default Behavior switch.
-
-**Remove** disconnects the site in every chain family and tells its open tabs it has no accounts.
+Leave **Skip connection prompts** and **Skip signing prompts** off if you want to review each request. If you turn on **Skip signing prompts**, your wallet can sign a site's requests without asking you each time. Under **Default Behavior**, your choices also apply to new sites. **Apply defaults** replaces the choices you made for individual sites.
 
 ## If you use other wallets too
 
-- On a site with a wallet list, choose **Aria Wallet**.
-- On a site with a single **Connect** button, the site uses whichever wallet holds `window.ethereum` or `window.keplr`, which is usually the one that loaded first. If you want Aria there, turn the other wallet off in `chrome://extensions` while you're on that site.
-- Every wallet keeps its own list of connected sites, so connecting Aria doesn't change anything you approved in another wallet.
+Choose **Aria Wallet** from the site's list. If another extension opens instead, temporarily turn it off in your browser's extensions menu and try again.

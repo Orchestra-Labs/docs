@@ -3,11 +3,11 @@ title: "Send and receive amounts"
 description: "Set the amount that leaves the wallet or the amount that arrives."
 ---
 
-Every route request sets one side of the trade. You send either `fromAmount` or `toAmount`, in base units, as a string. [Request options and limits](/routing/reference/limits#amounts) has the smallest and largest amounts we take.
+Use `fromAmount` to set what your user spends or `toAmount` to set what the recipient needs. Send the amount as a string in the [token's base units](/routing/reference/limits#amounts).
 
 ## Send mode
 
-With `fromAmount`, the routing fee, any owed fees, gas set aside for the first transaction and bridge fees all come out of that amount, so exactly that much leaves your user's wallet.
+If your user sends 20,000 satoshis, set `fromAmount` to `"20000"`. We deduct the Bitcoin deposit's network fee and any routing fee from those 20,000 satoshis. Fees in another coin need a [separate balance](#gas).
 
 `steps[0].fromAmount` on the route shows what's left for the first step. `estimatedToAmount` is what should arrive, and `minimumToAmount` is the least that arrives within the slippage tolerance. In send mode, `exactOutput` is always false.
 
@@ -15,16 +15,11 @@ With `fromAmount`, the routing fee, any owed fees, gas set aside for the first t
 
 With `toAmount`, we work backwards from what the recipient should get. Each route's `fromAmount` covers the input its steps need, the routing fee and a reserve for gas on the source chain.
 
-Each route comes back in one of two shapes, and `exactOutput` tells you which:
+For public API requests, `toAmount` is the least the recipient should get. You'll see `exactOutput: false`. We include a buffer for price changes in `fromAmount` and report its size in `guaranteedOutput.overshootBufferBps`. Your user spends the full amount. If the price holds, the recipient can get more than requested.
 
-- `exactOutput` true: exactly `toAmount` arrives, and `estimatedToAmount` and `minimumToAmount` both equal it. Each step that makes that happen carries `exactOut`, and the route's `fromAmount` is the most it'll spend. Whatever input it doesn't spend stays where `guaranteedOutput.leftover` says.
-- `exactOutput` false: at least `toAmount` arrives. `fromAmount` also includes a buffer for price movement, `guaranteedOutput.overshootBufferBps`. It all gets spent, and whatever the buffer buys arrives too.
+We check each route from start to finish and discard any whose estimate falls short. We list the route with the lowest spend first.
 
-We also check every route forwards, and drop any route whose estimate falls short of `toAmount`.
-
-Some routes are only built for current Aria versions, and exact routes are among them. Your receive-mode routes come back as "at least" routes, with `exactOutput` false.
-
-In receive mode, we rank routes by the least your user spends. See [Routes and ranking](/routing/concepts/routes-and-ranking).
+Some versions of Aria also support routes with `exactOutput: true`. On those routes, `estimatedToAmount` and `minimumToAmount` both equal `toAmount`. The steps that deliver that amount carry `exactOut`. The most your user spends is `fromAmount`, and `guaranteedOutput.leftover` tells you where any unused input stays.
 
 ## Gas
 
@@ -32,4 +27,4 @@ Network gas is paid in each chain's native coin, like any transaction. When gas 
 
 ## Zeroing a balance
 
-Since fees come out of the amount, your users can send their whole balance of a token, or close to it.
+If your user is sending their whole balance of a token, check that they can also cover any gas or bridge fee due in another coin.

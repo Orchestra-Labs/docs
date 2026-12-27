@@ -5,11 +5,9 @@ description: "Pair your own WalletConnect v2 sign client with the Aria extension
 
 ## Overview
 
-Most dApps reach the Aria extension through its injected providers, and for a normal connection that's what you want. [Connect](/aria/developers/connect) covers them.
+If your site already uses one of the [browser providers](/aria/developers/connect), you can connect through it. For [Aria AI](/aria/developers/ai-for-dapps), you'll need a WalletConnect v2 session.
 
-WalletConnect v2 is for when your dApp wants a WalletConnect session with the extension. You'll need one for the [Aria AI methods](/aria/developers/ai-for-dapps), since they only travel over WalletConnect.
-
-There's no screen in the extension to scan or paste a WalletConnect link, so your page hands it the pairing URI with `window.aria.connect(uri)`.
+Pass the pairing URI to `window.aria.connect(uri)`. If your users prefer to paste it themselves, they can do that under **WalletConnect** in [App Permissions](/aria/connecting-to-sites#walletconnect-connections) in versions that show the link field.
 
 ```mermaid
 sequenceDiagram
@@ -33,11 +31,15 @@ Aria approves any chain in its registry that your proposal asks for, even chains
 
 | Namespace | Methods |
 | --- | --- |
-| `eip155` | `eth_sendTransaction`, `eth_signTransaction`, `personal_sign`, `eth_signTypedData_v4`, `eth_accounts`, `eth_requestAccounts`, `wallet_switchEthereumChain`, `wallet_addEthereumChain` |
+| `eip155` | `eth_sendTransaction`, `eth_signTransaction`, `personal_sign`, `eth_signTypedData`, `eth_signTypedData_v3`, `eth_signTypedData_v4`, `eth_accounts`, `eth_requestAccounts`, `wallet_switchEthereumChain`, `wallet_addEthereumChain` |
 | `solana` | `solana_signTransaction`, `solana_signAllTransactions`, `solana_signMessage`, `solana_signAndSendTransaction`, `solana_getAccounts`, `solana_requestAccounts` |
-| `cosmos` | `cosmos_signDirect`, `cosmos_signAmino`, `cosmos_getAccounts`, and the Aria AI methods |
+| `cosmos` | `cosmos_signDirect`, `cosmos_signAmino`, `cosmos_getAccounts`, `keplr_signArbitrary`, `keplr_experimentalSuggestChain` and the Aria AI methods |
 
-Signing methods open Aria's signing screen, and the account and chain methods answer without one. You can name Solana chains by genesis hash (`solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp`) or by cluster (`solana:mainnet`).
+Check the session's approved methods before you send a request. For example, `keplr_signArbitrary` lets your users review the app, signing account and message. When you suggest a network, they can review the network and RPC address. The approval applies to your session.
+
+For Solana, you can use the genesis hash (`solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp`) or cluster (`solana:mainnet`). Use the account your user approved for that network.
+
+For Bitcoin in the extension, use the [Bitcoin provider](/aria/developers/bitcoin).
 
 Every namespace has the same two events, `accountsChanged` and `chainChanged`. When your users switch wallets in Aria, the session moves to the new wallet's accounts and `accountsChanged` fires on each chain. If your app refuses the update, Aria ends the session and your users have to reconnect.
 

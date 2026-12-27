@@ -1,31 +1,17 @@
 ---
 title: "Request options and limits"
-description: "Amounts, slippage, hops, fee level and how long a quote lasts."
+description: "Check the amount, set a fee level and see how long you have to build a route."
 ---
 
 ## Amounts
 
-Send `fromAmount` or `toAmount` as a whole number of base units, in a string. No decimals, no sign, and no zero.
+For 0.0002 BTC, send `"20000"` in `fromAmount`. If you want the recipient to get 0.0002 BTC, use `"20000"` in `toAmount` instead.
 
-| Limit | Value |
-| --- | --- |
-| Minimum | 0.001 of a whole token, which is 10^(decimals − 3) base units. A token with 3 decimals or fewer has a minimum of 1 base unit. |
-| Maximum | 10^27 base units. |
+Use a string of digits in the token's [base units](/routing/reference/supported-chains#finding-a-tokens-id). We accept whole numbers from 1 through 10^27. If the amount is missing, malformed or outside that range, we return a 400 with `INVALID_AMOUNT`.
 
-Some examples of the minimum:
+Each bridge sets its own minimum. A route also needs enough to cover fees and gas. If every route falls short, we return a 404 with `INSUFFICIENT_BALANCE`. Check `details.steps` to see where it fell short. When we can estimate how much you'd need to send, we include `details.minimumFromAmount` in the source token's base units.
 
-| Decimals | Minimum in base units | In tokens |
-| --- | --- | --- |
-| 6 (USDC, ATOM) | 1000 | 0.001 |
-| 8 (BTC) | 100000 | 0.001 |
-| 9 (SOL) | 1000000 | 0.001 |
-| 18 (ETH) | 1000000000000000 | 0.001 |
-
-We check `fromAmount` against the source token's decimals and `toAmount` against the destination token's. We read the decimals from our routing graph. If we can't find the token by what you sent, such as a symbol, we use 6. Below the minimum or above the maximum, you get a 400 with `INVALID_AMOUNT`, and `error` gives the minimum in base units and in tokens.
-
-An amount above the minimum can still be too small for a route. If every route's fees, gas or bridge minimum would take the whole amount, you get a 404 with `INSUFFICIENT_BALANCE`, and `details.minimumFromAmount` is the least that would work, when we know it.
-
-`minimumReceived`, in base units, drops any route that delivers less. If that drops them all, you get `BELOW_MINIMUM_RECEIVED`.
+You can set `minimumReceived` in the destination token's base units. If every route delivers less, we return `BELOW_MINIMUM_RECEIVED`.
 
 ## Slippage
 
@@ -41,7 +27,7 @@ An amount above the minimum can still be too small for a route. If every route's
 
 ## Fee level
 
-`feeLevel` sets how much we pay for gas on the transactions we build: `low`, `average` or `high`. It defaults to `average`, and anything else gets a 400 with `INVALID_FEE_LEVEL`.
+Choose `low`, `average` or `high` for `feeLevel`. We use `average` if you leave it out. An unknown value returns a 400 with `INVALID_FEE_LEVEL`.
 
 You can send it in the body of `/routes/find`, `/transaction/build`, `/transaction/prepare`, `/transaction/continuation` and `/transaction/fee-retry`. Send the same level on the find, build and prepare calls for one route, so the gas we set aside at quote time matches what gets signed.
 

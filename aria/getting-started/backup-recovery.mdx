@@ -1,132 +1,36 @@
 ---
-title: "Backup and recovery"
-description: "Back up your recovery phrase and restore your Aria wallet."
+title: "Back up or restore your wallet"
+description: "Keep a copy of the recovery phrase for each wallet, even if you use Google Drive."
 ---
-
-## Overview
-
-Your recovery phrase is the master key to your wallet. If you lose your device, uninstall the extension or [forget your password](/aria/forgot-password), it's the only way back in.
-
-<Warning>
-  If you lose your recovery phrase and can't open your wallet, your funds are gone for good. Nobody can recover them for you, and that includes Aria.
-</Warning>
 
 ## View your recovery phrase
 
-You can view your recovery phrase again from the wallet's settings, which is handy when you're making a new backup.
-
-<Steps>
-  <Step title="Open Settings">
-    Open **Settings** in the wallet.
-  </Step>
-  <Step title="Select View Passphrase">
-    In the **Security & Privacy** section, select **View Passphrase**.
-  </Step>
-  <Step title="Enter your password">
-    Enter your wallet password and click **Show recovery phrase**. Wrong tries here count toward the same limit as the unlock screen, and once you've had too many, Aria makes you wait before you can try again.
-  </Step>
-  <Step title="Write it down">
-    Your recovery phrase shows up. Write it down carefully and keep it somewhere secure.
-  </Step>
-</Steps>
+1. Open the wallet you want to back up. Make sure nobody else can see your screen.
+2. Go to **Settings → Security & Privacy → View Passphrase**.
+3. Enter your wallet password and click **Show recovery phrase**.
+4. Write down the words in order. Check them against the screen and store your copy somewhere private.
 
 {/* SCREENSHOT: View Passphrase, the password prompt with the Show recovery phrase button */}
 
 <Warning>
-  Only open it somewhere private, where nobody can see your screen and no camera's recording.
+  Anyone with the words can use your wallet. Don't take a screenshot or send them to anyone, including us.
 </Warning>
 
-## Backup methods
+## Google Drive
 
-You've got a few ways to back up your recovery phrase. Use more than one, so losing a single copy doesn't lock you out.
+If **Cloud Backup** appears under **Settings → Security & Privacy**, you can save an encrypted copy of this wallet's recovery phrase. Enter your wallet password, select **Back up to Google Drive** and choose a Google account.
 
-<AccordionGroup>
-  <Accordion title="Paper backup (recommended)">
-    Write your phrase on paper and keep it somewhere secure, like a safe or a safety deposit box.
+If there's already a backup, check which wallet it belongs to. Replacing it deletes the previous copy.
 
-    - Use acid-free paper so it lasts.
-    - Store it in a waterproof container.
-    - Keep copies in different places.
-  </Accordion>
-  <Accordion title="Metal backup (most durable)">
-    Engrave or stamp your phrase onto a metal plate and it's protected from fire and water.
-
-    - You can buy steel or titanium plates online.
-    - They survive house fires and floods.
-    - They last for decades.
-  </Accordion>
-  <Accordion title="Digital storage (not recommended)">
-    Storing your phrase digitally puts it at risk, so stay away from:
-
-    - Text files on your computer
-    - Cloud storage (Google Drive, iCloud, Dropbox)
-    - Email drafts or messages
-    - Screenshots or photos
-    - Password managers, unless they're built for seed phrases
-  </Accordion>
-</AccordionGroup>
+Keep the password you used for the backup. You'll need it even if you change your wallet password later.
 
 ## Restore your wallet
 
-Here's how you get your wallet back on a new device, or after you've reinstalled the extension:
+After you [install Aria](/aria/getting-started/installation), choose the option that matches your backup.
 
-<Steps>
-  <Step title="Install Aria Wallet">
-    Install it from the Chrome Web Store. [Installation](/aria/getting-started/installation) walks you through it.
-  </Step>
-  <Step title="Choose Import existing">
-    Click **Import existing** on the welcome screen.
-  </Step>
-  <Step title="Enter your recovery phrase">
-    Enter your 12 or 24 words.
-  </Step>
-  <Step title="Create a password">
-    Set a new password for this device.
-  </Step>
-  <Step title="Done">
-    Aria derives your addresses from the phrase and loads your balances.
-  </Step>
-</Steps>
+- **Import existing** lets you [restore from your recovery phrase](/aria/getting-started/import-wallet).
+- **Continue with Google** lets you sign in to the same Google account and enter the password you used for that backup.
 
-<Tip>
-  You can import the same recovery phrase on several devices. They all share the same blockchain accounts, so a transaction you make on one shows up on all of them.
-</Tip>
+## If you lost your phrase
 
-## Lost your phrase?
-
-<AccordionGroup>
-  <Accordion title="If you can still open your wallet">
-    1. Open your wallet now.
-    2. Go to **Settings → Security & Privacy → View Passphrase**.
-    3. Write down your phrase and store it securely.
-    4. Make a proper backup with the methods above.
-  </Accordion>
-  <Accordion title="If you can't open your wallet">
-    Without your recovery phrase, there's no way back into your wallet. That's how blockchain wallets work. Only whoever holds the recovery phrase can reach the funds.
-  </Accordion>
-</AccordionGroup>
-
-<Warning>
-  Be wary of anyone who says they can recover your wallet without your phrase. It's always a scam, because no legitimate service can recover a wallet without the recovery phrase.
-</Warning>
-
-## Security best practices
-
-<Columns cols={2}>
-  <Card title="Do" icon="check">
-    - Write your phrase on paper or metal
-    - Store copies in several secure places
-    - Test your backup by restoring on a test device
-    - Keep backups away from your computer
-    - Use a strong, unique wallet password
-    - Turn on the auto-lock timer
-  </Card>
-  <Card title="Don't" icon="xmark">
-    - Store your phrase digitally
-    - Take screenshots of your phrase
-    - Share your phrase with anyone
-    - Enter your phrase on any website
-    - Store your phrase and password together
-    - Use an easy-to-guess password
-  </Card>
-</Columns>
+If you can still open the wallet on any device, [write down the words now](#view-your-recovery-phrase). Otherwise, look for a saved copy or a Google Drive backup. We can't recover the words or reset your backup password.

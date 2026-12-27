@@ -1,37 +1,20 @@
 ---
-title: "Supported chains"
-description: "The chain families Aria supports, and where to find every chain."
+title: "Choose your networks"
+description: "You can choose which networks and coins appear in your wallet."
 ---
 
-You can use every chain in our registry that hasn't been shut down. Aria reads the list each time it starts, so a new chain shows up without an update.
+## Show a network or coin
 
-## Chain families
+Go to **Settings → Chains & Assets → Manage Chains** and turn on the networks you use. If a coin is missing, check **Manage Coins** in the same section.
 
-| Family | Networks | Your address |
-| --- | --- | --- |
-| EVM | Ethereum, BNB Smart Chain, Base, Arbitrum One, Polygon, OP Mainnet, Avalanche C-Chain and hundreds more | One `0x...` address on every EVM chain |
-| Solana | Mainnet, plus devnet and testnet | One Solana address |
-| Bitcoin | Mainnet, plus testnet and signet | Native SegWit, `bc1q...` (`tb1q...` on testnet and signet) |
-| Cosmos | Cosmos Hub, Osmosis, Injective, Celestia and the other Cosmos SDK chains in the registry | Its own address on each chain, from the same phrase |
-| Monero | Mainnet, plus stagenet | A Monero address |
+You can also open **Deposit** on the Home screen and click **Show other chains** to add a network.
 
-On 2026-12-11 the registry listed 572 EVM mainnets and 296 EVM testnets, and 227 Cosmos mainnets and 164 Cosmos testnets.
+## Supported networks
 
-Testnets only show once you turn them on. Go to **Settings → General → Views and Access**, turn on **Enable Testnet Access**, then click **Mainnet** at the top of the wallet to switch it to **Testnet**.
+You can use Bitcoin, Ethereum, Solana, Monero, Base, Arbitrum One, Polygon, BNB Smart Chain, Cosmos Hub and Osmosis, among others. [Browse the full network registry on GitHub](https://github.com/Orchestra-Labs/chain-registry).
 
-## The full list
+Some networks use the same address. If someone asks you to send USDC on Base, for example, choose Base even if the address also works on Ethereum.
 
-The registry is public. Each link returns JSON, with mainnets under `mainnet` and testnets under `testnet`:
+## Test networks
 
-| Family | Registry |
-| --- | --- |
-| EVM | [`/chains?chain_type=eip155`](https://registry.orchestralabs.org/chains?chain_type=eip155) |
-| Solana | [`/chains?chain_type=svm`](https://registry.orchestralabs.org/chains?chain_type=svm) |
-| Bitcoin | [`/chains?chain_type=bip122`](https://registry.orchestralabs.org/chains?chain_type=bip122) |
-| Cosmos | [`/chains?chain_type=cosmos`](https://registry.orchestralabs.org/chains?chain_type=cosmos) |
-
-A chain with `"status": "killed"` is shut down, and Aria leaves it out. Monero isn't in these lists yet. Aria brings its own Monero mainnet and stagenet.
-
-## Choosing your chains
-
-Aria doesn't show every chain at once. Pick the ones you use in **Settings → Chains & Assets → Manage Chains**. You can also turn a chain on from **Deposit** on the Home screen.
+If you need a test network, open **Settings → General → Views and Access** and turn on **Enable Testnet Access**. Click **Mainnet** at the top of the wallet to switch to **Testnet**.
