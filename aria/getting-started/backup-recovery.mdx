@@ -26,8 +26,18 @@ Keep the password you used for the backup. You'll need it even if you change you
 
 After you [install Aria](/aria/getting-started/installation), choose the option that matches your backup.
 
+```mermaid
+flowchart TD
+  A{"Do you have your<br/>recovery phrase?"}
+  A -->|Yes| B["Import existing"]
+  A -->|No| C{"Do you have a Google Drive<br/>backup and its password?"}
+  C -->|Yes| D["Continue with Google"]
+  C -->|No| E["Check another device<br/>or look for a saved copy"]
+```
+
 - **Import existing** lets you [restore from your recovery phrase](/aria/getting-started/import-wallet).
 - **Continue with Google** lets you sign in to the same Google account and enter the password you used when you made the backup. This may be different from your current wallet password.
+- **Neither option available?** [Check another device or look for a saved copy](#if-you-lost-your-phrase).
 
 ## If you lost your phrase
 
