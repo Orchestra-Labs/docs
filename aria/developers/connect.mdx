@@ -3,7 +3,12 @@ title: "Connect"
 description: "Find the wallet in your user's browser and request access to an account."
 ---
 
-Aria adds its providers to every page, so there's no SDK to install. Your users approve your site once, and it's connected in every chain family.
+Choose how the wallet connects.
+
+| Where Aria runs | What to use |
+| --- | --- |
+| In the same browser as your site | The extension’s providers below. No additional SDK is required. |
+| On an Android phone | [WalletConnect](/aria/developers/walletconnect). Pair the app and request access to the accounts you need. |
 
 ## Find Aria
 
@@ -16,7 +21,18 @@ Each family has its own way to find a wallet. Aria answers in all of them, whate
 | Bitcoin | WBIP004: an entry in `window.btc_providers` with `id: "aria"` |
 | Cosmos | `window.aria`, which is always Aria |
 
-`window.aria.ethereum`, `window.aria.solana` and `window.aria.bitcoin` are always Aria's providers too. The shared globals (`window.ethereum`, `window.solana`, `window.bitcoin`, `window.keplr`) are only Aria's when no other wallet holds them. [Alongside other wallets](/aria/developers/other-wallets) explains how that works.
+For a direct connection to Aria, use the provider for your network.
+
+| Network | Aria provider |
+| --- | --- |
+| Ethereum and other EVM networks | `window.aria.ethereum` |
+| Solana | `window.aria.solana` |
+| Bitcoin | `window.aria.bitcoin` |
+| Cosmos | `window.aria` |
+
+See [Alongside other wallets](/aria/developers/other-wallets) for shared browser providers.
+
+
 
 ### Wait for the page to load
 

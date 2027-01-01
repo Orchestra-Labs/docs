@@ -3,9 +3,11 @@ title: "Multi-step routes"
 description: "Some bridges need a second signature after the funds reach the destination chain."
 ---
 
-## Sign once, we send each step
+## When the wallet signs
 
-A route can need several transactions, sometimes on different chains. Your user's wallet signs all of them up front and you submit them together.
+For most routes the wallet signs all the transactions up front. Submit them together in the order returned by the build.
+
+Some bridges need [a second signature](#continuations) after the funds reach the destination network. Check the route’s progress before telling the sender they’re finished.
 
 We broadcast the first ones straight away and answer once they're accepted. If a transaction spends funds that are still on their way from an earlier step, it waits on our server and we broadcast it when those funds arrive. You'll find those transactions in `pendingSteps` in the submit response.
 

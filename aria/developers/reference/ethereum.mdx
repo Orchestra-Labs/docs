@@ -3,7 +3,9 @@ title: "window.ethereum"
 description: "Use the EIP-1193 provider to request accounts and listen for network changes."
 ---
 
-Find the provider through EIP-6963 (rdns `org.orchestralabs.aria`), or at `window.aria.ethereum`. It's at `window.ethereum` only when no other wallet holds it. [EVM chains](/aria/developers/evm-chains) shows how to use it.
+Use EIP-6963 to discover Aria. Match `rdns` to `org.orchestralabs.aria`.
+
+For a direct connection, use `window.aria.ethereum`. Another extension may own `window.ethereum`. See the [EVM connection example](/aria/developers/evm-chains).
 
 ## Methods
 

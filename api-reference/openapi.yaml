@@ -24,7 +24,7 @@ paths:
       summary: Find routes
       description: >
         You get up to 3 routes for moving a token from one chain to another, ranked best first.
-        Send either `fromAmount` (send mode) or `toAmount` (receive mode). We store each route until its
+        Set `fromAmount` for a fixed spend or `toAmount` for a minimum receipt. Choose only one. We store each route until its
         `expiresAt`, so you can build it by `id`. This endpoint has its own limit of 20 requests a minute
         per IP address.
       operationId: findRoutes
@@ -72,7 +72,7 @@ paths:
     get:
       tags: [Routes]
       summary: Get a stored route
-      description: Gets you a route from an earlier `/routes/find` response by its `id`, as long as it hasn't expired.
+      description: Use the route `id` from `/routes/find` to retrieve a quote before it expires.
       operationId: getQuote
       parameters:
         - $ref: '#/components/parameters/QuoteId'
@@ -114,8 +114,7 @@ paths:
       tags: [Routes]
       summary: Refresh a route
       description: >
-        We run the original `/routes/find` request again with fresh prices and send back new routes with
-        new ids. It works as long as the original route is still stored.
+        Refresh the original quote at current prices. Choose a new route and use its new ID to build. It works as long as the original route is still stored.
       operationId: refreshQuote
       parameters:
         - $ref: '#/components/parameters/QuoteId'
@@ -159,7 +158,7 @@ paths:
       tags: [Routes]
       summary: Continue a stranded route
       description: >
-        When a failed route leaves funds partway, we quote routes for them from where they are now.
+        Get a new quote from the network where the funds stopped.
         `continue` (the default) goes on to the failed route's destination and recipient. `return` goes
         back to its source token, to the address that signed there. You can list what can be continued
         with `GET /transaction/stranded`. Build and submit these routes like any other. Each stopping
@@ -226,8 +225,7 @@ paths:
       tags: [Transactions]
       summary: Build transactions
       description: >
-        We build the transactions for a route you got from `/routes/find`. Send the route object back
-        exactly as you received it. We check its amounts, first and last tokens, step count and step types
+        Send the chosen route from `/routes/find` unchanged to build its transactions. We check its amounts, first and last tokens, step count and step types
         against our stored copy, and we take slippage, owed fees and gas top-ups from that copy. You get
         every transaction in the order to sign and send, with any token approval just before the
         transaction that needs it, and the routing fee transaction first when it's separate. Output goes
@@ -278,8 +276,7 @@ paths:
       tags: [Transactions]
       summary: Prepare signing payloads
       description: >
-        After `/transaction/build`, send the signer for each chain the route signs on, and you get back
-        exactly what to sign, one payload per transaction in order. For EVM, the payload is the complete
+        After `/transaction/build`, provide the signer for each network. The response contains one signing payload per transaction in build order. For EVM, the payload is the complete
         transaction (chain ID, nonce, fees, gas) as base64 JSON, priced at `feeLevel`. For Solana, it's base64
         JSON describing the instructions. For Bitcoin, it's the PSBT as base64. For Cosmos, include the
         signer's public key, account number and sequence, and sign `signDocBytes` with `signDirect`. Send the
@@ -323,8 +320,7 @@ paths:
       tags: [Transactions]
       summary: Submit signed transactions
       description: >
-        Send the signed transactions in build order. We answer once the first ones are accepted into the
-        mempool. If a transaction waits for funds from an earlier cross-chain step, we broadcast it when
+        Send the signed transactions in build order. The response confirms initial acceptance into the mempool. Track the route to check delivery. If a transaction waits for funds from an earlier cross-chain step, we broadcast it when
         those funds arrive. Follow the route with `/transaction/recovery/{routeId}`. We only broadcast a
         route once, so submitting it again from the same address gets you its state with
         `alreadySubmitted` true. With an `Idempotency-Key` header, a repeat with the same key gets the
@@ -361,7 +357,7 @@ paths:
       tags: [Transactions]
       summary: Submit signatures
       description: >
-        The second half of the `/transaction/prepare` flow. For Cosmos, we assemble each transaction from
+        Submit signatures for the payloads returned by `/transaction/prepare`. For Cosmos, we assemble each transaction from
         the prepared sign doc and your signature. For the other chains, send the fully signed transaction in
         `signature`, in the same order as the sign docs. Then we broadcast. It works like
         `/transaction/submit`, `Idempotency-Key` included.
@@ -397,7 +393,7 @@ paths:
       tags: [Transactions]
       summary: Simulate a built route
       description: >
-        A dry run of built transactions, with nothing broadcast. We only simulate Cosmos transactions.
+        Simulate built Cosmos transactions without sending them.
         Other chains report that simulation isn't supported, and that doesn't count as a failure. When the
         first transaction starts with an IBC transfer, we check its balance too.
       operationId: simulateTransactions
@@ -481,7 +477,7 @@ paths:
         The route's execution state: every step's status and transaction hash, the overall status, recovery
         instructions, any open continuations, and the fee outcome once the route settles. `status` is only
         `completed` when every step is confirmed on chain. We keep the state for 24 hours from the last
-        update while a route is open, and for 30 days after it finishes. It needs a signed proof of
+        update for ordinary open routes and for 30 days after completion. Pending bridge continuations can stay available longer. Send a signed proof of
         `userAddress` in `X-Identity-Auth`, and you can reuse a proof here until it expires.
       operationId: getRouteProgress
       parameters:
@@ -524,7 +520,7 @@ paths:
       tags: [Tracking]
       summary: List stranded routes
       description: >
-        Up to 50 of this address's routes that stopped partway, with funds still where they stopped. Each
+        Find up to 50 transfers that stopped with funds on an intermediate network. Each
         entry says whether it can be continued to its destination (`resumable`) or returned to its source
         token (`returnable`) right now, and if it can't, why. Continue or return one with
         `POST /routes/resume`. It needs a signed proof of `userAddress` in `X-Identity-Auth`.
@@ -585,7 +581,7 @@ paths:
       tags: [Tracking]
       summary: Stream route progress
       description: >
-        Server-sent events with the execution state as it changes. You'll get `step_update`,
+        Follow progress through server-sent events. If the stream closes, check `/transaction/recovery/{routeId}` for the latest state. You'll get `step_update`,
         `route_complete`, `route_failed` (with `recoveryInstructions`), `heartbeat` (about every 15
         seconds), `timeout` (the stream closes after about 3 minutes) and `error` (also sent when no state
         exists for the route). Each IP address can have at most 5 open streams, and you don't need a signed
@@ -634,7 +630,7 @@ paths:
       summary: Check a Cosmos transaction
       description: >
         Look up a Cosmos transaction by `txHash` and `chainId`, or several at once with `transactions`.
-        Other chains answer `unknown`. Hashes are 64 hex characters without a `0x` prefix.
+        Other networks return `unknown`. This result does not confirm a failure. Hashes are 64 hex characters without a `0x` prefix.
       operationId: getTransactionStatus
       requestBody:
         required: true
@@ -661,7 +657,7 @@ paths:
       tags: [Tracking]
       summary: Get a continuation transaction
       description: >
-        Use this for a step listed in `bridgeContinuations` with `continuationRequired` true. Poll until
+        Check whether the next transaction is ready for a step marked `continuationRequired` in `bridgeContinuations`. Poll until
         `ready` is true, then sign and broadcast the returned `transaction` yourself on
         `transaction.chainId`, and report it with `/transaction/continuation/ack`. Always sign the
         transaction from the latest ready response. If no continuation is open, you get `ready` false with
@@ -703,8 +699,7 @@ paths:
       tags: [Tracking]
       summary: Report a continuation
       description: >
-        Report the destination transaction you broadcast for a continuation, or send `status` `failed` if
-        you couldn't sign or send it, or it reverted. We record a failure report with your `error`, and the
+        Report the destination transaction after broadcast. Set `status` to `failed` if signing or sending failed, or if the transaction reverted. We record a failure report with your `error`, and the
         step's phase follows what the chain shows. When a reverted Circle CCTP mint had an expired
         attestation, the next poll asks Circle for a fresh one (`reattesting`), and you get a new
         transaction once it's ready. It needs a signed proof of `userAddress`, and the proof only works
@@ -755,8 +750,7 @@ paths:
       tags: [Tracking]
       summary: Get retry details for a failed route
       description: >
-        We find the first failed or stuck step and tell you where the funds are, with recovery
-        instructions. If we know of stuck funds on a Cosmos chain, you also get a transfer of them to
+        Locate the first failed or stalled step and get recovery instructions. This call does not resend funds. If we know of stuck funds on a Cosmos chain, you also get a transfer of them to
         `userAddress` on that same chain. To move the funds on, use `/transaction/stranded` and
         `/routes/resume`. It needs a signed proof of `userAddress`, in the body or in `X-Identity-Auth`, and
         the proof only works once.
@@ -837,8 +831,7 @@ paths:
       tags: [Tracking]
       summary: Get a fee retry
       description: >
-        When a route completes but its separate fee transaction failed, the progress response carries
-        `feeRetry`. While `feeRetry.phase` is `awaiting_signature`, you get the fee transaction to sign again
+        The transfer is complete. If the separate fee failed, check `feeRetry` in the progress response. While `feeRetry.phase` is `awaiting_signature`, you get the fee transaction to sign again
         here. There are at most 2 retries. After that, or if your user declines, we record the fee as owed
         and add it to their next charged route. You don't need a signed proof.
       operationId: getFeeRetry
@@ -891,8 +884,7 @@ paths:
       tags: [Tracking]
       summary: Report a fee retry
       description: >
-        Send `broadcast` with the `txHash` once the fee transaction is sent, or `declined` if your user won't
-        pay. It needs a signed proof of `userAddress`, and the proof only works once.
+        Report `broadcast` with `txHash` after sending the fee transaction. Report `declined` if the sender declined the fee. It needs a signed proof of `userAddress`, and the proof only works once.
       operationId: acknowledgeFeeRetry
       requestBody:
         required: true
@@ -956,7 +948,7 @@ paths:
       tags: [Health]
       summary: Health
       description: >
-        Health in the IETF health check format. `fail` (503) means we're still building the routing graph,
+        Check service availability using the IETF health check format. `fail` (503) means we're still building the routing graph,
         which happens for a short time after a restart. `warn` still answers 200. You can also get it at
         `/health` on the host root.
       operationId: getHealth
@@ -1282,7 +1274,7 @@ components:
         toAmount:
           type: string
           description: >
-            Enter the amount to receive as a string of digits from 1 through 10^27 in the destination token's base units.
+            Enter the minimum amount to receive as a string of digits from 1 through 10^27 in the destination token’s base units.
             The recipient can get more unless the route has `exactOutput` set to true.
         userAddress:
           type: string

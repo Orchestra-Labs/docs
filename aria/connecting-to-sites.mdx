@@ -7,9 +7,7 @@ description: "Check what a site can do when you connect and how to remove its ac
 
 On **Requesting Connection**, check the web address against the site you meant to use. A site can choose its own name and icon. If the address doesn't match, reject the request.
 
-{/* SCREENSHOT: Requesting Connection, a site's connect request with its icon, the domain in large type, the site's own name under it and the two permissions listed */}
-
-When you approve a browser connection, the site can see your wallet address and ask you to sign. That approval covers Ethereum and related networks, Solana, Bitcoin and Cosmos. By default, you'll be asked to connect again after you close the browser.
+When you connect through the extension, the site can see your wallet address and ask you to sign. That approval covers Ethereum and related networks, Solana, Bitcoin and Cosmos. By default, you'll be asked to connect again after you close the browser.
 
 ## Before you sign
 
@@ -17,19 +15,21 @@ Connecting alone doesn't approve a payment. Check what the site is asking you to
 
 If the site asks to **Add Network**, check the network details and who runs it before you agree. For a Cosmos network, the server the site suggests can see your address and transactions.
 
-{/* SCREENSHOT: Add Network, a site's request to add a chain, showing the domain, chain ID and RPC */}
-
 ## WalletConnect connections
 
-If a site gives you a WalletConnect link, open **Settings → Security & Privacy → App Permissions**. Paste the link into the **WalletConnect** field and click **Connect**. Check the web address before you approve.
+Choose **WalletConnect** on the site.
 
-Open **Pending approvals** to return to a request. To end an active session, disconnect the app under **Connected Apps**. Removing a saved pairing alone won't end the session.
+- **On your phone**, choose Aria if the site offers it. If Aria is missing from the list, open the site on a second device to display the QR code.
+- **On another device**, display the WalletConnect QR code and scan it with Aria on your phone.
+- **In the extension**, open **Settings → Security & Privacy → App Permissions**. Paste the link into **WalletConnect** and choose **Connect**.
+
+Check the site address and the accounts it wants to use before approving.
+
+In **App Permissions**, open **Pending approvals** to return to a request. To end an active session, disconnect the app under **Connected Apps**. Removing a saved pairing alone won't end the session.
 
 ## Change or remove access
 
 Open **Settings → Security & Privacy → App Permissions**. Under **Connected Apps**, choose **Remove** to disconnect a site across all networks.
-
-{/* SCREENSHOT: App Permissions, the Default Behavior switches, the Connected Apps list with one site's Skip switches and Remove button, and the Aria AI tools section */}
 
 Leave **Skip connection prompts** and **Skip signing prompts** off if you want to review each request. If you turn on **Skip signing prompts**, your wallet can sign a site's requests without asking you each time. Under **Default Behavior**, your choices also apply to new sites. **Apply defaults** replaces the choices you made for individual sites.
 

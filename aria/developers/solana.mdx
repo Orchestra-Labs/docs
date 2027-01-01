@@ -46,7 +46,9 @@ const signed = await provider.signTransaction(transaction);
 const signedAll = await provider.signAllTransactions([tx1, tx2]);
 ```
 
-`publicKey` is Aria's own object with `toBase58()`, `toString()`, `toBytes()`, `toBuffer()` and `equals()`. If your code needs a web3.js `PublicKey`, make one from it.
+If your code expects a web3.js `PublicKey`, convert the [key returned by Aria](/aria/developers/reference/solana#properties) first.
+
+
 
 ```javascript
 provider.on("connect", ({ publicKey }) => {});

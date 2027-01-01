@@ -5,7 +5,7 @@ description: "Check the amount, set a fee level and see how long you have to bui
 
 ## Amounts
 
-For 0.0002 BTC, send `"20000"` in `fromAmount`. If you want the recipient to get 0.0002 BTC, use `"20000"` in `toAmount` instead.
+To spend 0.0002 BTC, set `fromAmount` to `"20000"`. To deliver **at least** 0.0002 BTC, set `toAmount` to `"20000"` instead. See [send and receive amounts](/routing/concepts/exact-amounts).
 
 Use a string of digits in the token's [base units](/routing/reference/supported-chains#finding-a-tokens-id). We accept whole numbers from 1 through 10^27. If the amount is missing, malformed or outside that range, we return a 400 with `INVALID_AMOUNT`.
 

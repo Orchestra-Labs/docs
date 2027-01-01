@@ -3,7 +3,12 @@ title: "Sign and submit"
 description: "You can assemble the transactions yourself or ask us to prepare them for your user's wallet to sign."
 ---
 
-We build the transactions and your user's wallet signs every one of them. We don't sign anything ourselves. Once they're signed, we broadcast them.
+The wallet signs each transaction. Routing broadcasts the signed transactions.
+
+| What your app has after the build | How to submit |
+| --- | --- |
+| A wallet that signs prepared data | Request `/transaction/prepare`, then send signatures to `/transaction/submit-signatures`. |
+| A wallet that assembles and signs transactions | Send the signed transactions to `/transaction/submit`. |
 
 ## Two ways to submit
 
@@ -35,7 +40,16 @@ Many browser wallets, MetaMask among them, only sign and send in one go. We don'
 
 ## EVM
 
-The prepare payload is base64 JSON with `chainId` (a number), `to`, `data`, `value`, `gasLimit`, `nonce`, `type`, the fee fields and `signerAddress`. A `type` of `eip1559` carries `maxFeePerGas` and `maxPriorityFeePerGas`. A `legacy` one carries `gasPrice`.
+Decode the prepared payload from base64 to JSON.
+
+| Purpose | Fields |
+| --- | --- |
+| Network and signer | `chainId` (number), `signerAddress` |
+| Transaction | `to`, `data`, `value`, `gasLimit`, `nonce` |
+| Fees when `type` is `eip1559` | `maxFeePerGas`, `maxPriorityFeePerGas` |
+| Fees when `type` is `legacy` | `gasPrice` |
+
+
 
 Sign it as a transaction and send the signed transaction as 0x hex. We've already sequenced the nonces across the route, so sign them as they are. Fees follow the request's [`feeLevel`](/routing/reference/limits#fee-level).
 

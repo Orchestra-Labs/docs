@@ -3,10 +3,15 @@ title: "Retry a failed fee"
 description: "If the transfer went through and the fee failed, retry the fee on its own."
 ---
 
-If a route completes but its separate fee transaction failed, the route still counts as completed. Its progress then carries `feeRetry`.
+The recipient already has the funds. Retry only the fee if the completed route’s progress includes `feeRetry`.
 
 1. While `feeRetry.phase` is `awaiting_signature`, call `/transaction/fee-retry` with the route and your user's address. You get the fee transaction to sign again.
-2. Have your user's wallet sign it and broadcast it.
-3. Report what happened with `/transaction/fee-retry/ack`: `broadcast` with the hash, or `declined` if your user won't pay. The report needs a [signed proof](/routing/guides/signed-proofs) of your user's address.
+2. Ask the sender to approve the fee. If they agree, have the wallet sign and broadcast the fee transaction.
+3. Report the outcome to `/transaction/fee-retry/ack` with a [signed proof](/routing/guides/signed-proofs) of the sender’s address.
+
+| Outcome | What to send |
+| --- | --- |
+| Wallet sent the fee | `broadcast` and the transaction hash |
+| Sender declined | `declined` |
 
 We ask at most twice, because each retry costs your user gas. If both retries fail on chain, or your user declines, we record the fee as owed and collect it on their next route that carries a fee. See [Fees](/routing/fees#fees-left-unpaid).

@@ -1,11 +1,17 @@
 ---
 title: "WalletConnect"
-description: "Pair your own WalletConnect v2 sign client with the Aria extension."
+description: "Connect a site to Aria on Android or in a browser with WalletConnect v2."
 ---
 
 ## Overview
 
 If your site already uses one of the [browser providers](/aria/developers/connect), you can connect through it. For [Aria AI](/aria/developers/ai-for-dapps), you'll need a WalletConnect v2 session.
+
+## Android
+
+Display the pairing URI as a QR code if the site is on another device. On the same phone, use Aria’s native link when available in your wallet picker. Wait for session approval before requesting signatures. Use the accounts and methods in the approved session.
+
+## Browser extension
 
 Pass the pairing URI to `window.aria.connect(uri)`. If your users prefer to paste it themselves, they can do that under **WalletConnect** in [App Permissions](/aria/connecting-to-sites#walletconnect-connections) in versions that show the link field.
 

@@ -5,19 +5,20 @@ description: "Ask your user to sign a short message to prove they control the ad
 
 Some calls act on a route that belongs to an address, so they need proof that whoever's calling controls it. [Access and headers](/routing/access#signed-proofs) lists which calls need one.
 
-A proof is a short text message your user's wallet signs. You send it as:
+Ask the wallet to sign the message exactly as shown below. Send the text and the signature together. This example shows the fields for Ethereum.
 
 ```json
 {
   "message": "the exact text that was signed",
   "family": "evm",
   "address": "0x1111111111111111111111111111111111111111",
-  "signature": "0x...",
-  "publicKey": "only for Cosmos"
+  "signature": "0x..."
 }
 ```
 
 Put it in the JSON body as `identityAuth`, or, for a call without a body, in `X-Identity-Auth` as base64 of that JSON.
+
+For Cosmos, also include `publicKey`.
 
 ## The message
 

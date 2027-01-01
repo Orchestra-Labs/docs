@@ -7,10 +7,8 @@ description: "Keep a copy of the recovery phrase for each wallet, even if you us
 
 1. Open the wallet you want to back up. Make sure nobody else can see your screen.
 2. Go to **Settings → Security & Privacy → View Passphrase**.
-3. Enter your wallet password and click **Show recovery phrase**.
+3. Enter your wallet password and select **Show recovery phrase**.
 4. Write down the words in order. Check them against the screen and store your copy somewhere private.
-
-{/* SCREENSHOT: View Passphrase, the password prompt with the Show recovery phrase button */}
 
 <Warning>
   Anyone with the words can use your wallet. Don't take a screenshot or send them to anyone, including us.
@@ -29,8 +27,14 @@ Keep the password you used for the backup. You'll need it even if you change you
 After you [install Aria](/aria/getting-started/installation), choose the option that matches your backup.
 
 - **Import existing** lets you [restore from your recovery phrase](/aria/getting-started/import-wallet).
-- **Continue with Google** lets you sign in to the same Google account and enter the password you used for that backup.
+- **Continue with Google** lets you sign in to the same Google account and enter the password you used when you made the backup. This may be different from your current wallet password.
 
 ## If you lost your phrase
 
 If you can still open the wallet on any device, [write down the words now](#view-your-recovery-phrase). Otherwise, look for a saved copy or a Google Drive backup. We can't recover the words or reset your backup password.
+
+## Unlock your wallet
+
+Open **Settings → Security & Privacy**. If **Passkeys** is available, you can use your device’s screen lock to unlock Aria. You still need your recovery phrase or a backup to restore your wallet on another device.
+
+Choose **Auto-Lock Timer** to set how long Aria stays open when you’re away.

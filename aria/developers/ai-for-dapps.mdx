@@ -5,7 +5,9 @@ description: "Open Aria AI with your request over WalletConnect, and let it call
 
 ## Overview
 
-Once your dApp's connected to Aria through WalletConnect, it can open Aria's AI chat with a request already written, like "Stake 10 OSMO with Chorus One", plus context the AI can use, like the validator's address. Your users approve the request in Aria, read it, can edit it, and send it. Anything the AI proposes still goes through Aria's confirmation card before it signs.
+A connected site can suggest a request such as “Stake 10 OSMO with Chorus One” and provide the validator’s address.
+
+The user reviews the request in Aria and can edit it before sending it to chat. Sending the message does not itself sign a transaction. Aria applies the wallet’s approval settings to the proposed action.
 
 Register your own commands as tools and the AI can call them through your dApp, in a loop the wallet runs:
 

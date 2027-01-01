@@ -37,7 +37,16 @@ The base URL is `https://api.bridge.orchestralabs.org/api/v1`.
       }'
     ```
 
-    You'll get up to three routes back in `routes`, best first. Each one has an `id`, the `estimatedToAmount` that should arrive, its `steps`, its fees and an `expiresAt`. Show them to your user and let them choose. `bestRoute` is the first one.
+    The response lists up to three options in `routes`. The first is also available as `bestRoute`. Let the sender choose.
+
+    | Show the sender | Read from the quote |
+    | --- | --- |
+    | Expected amount | `estimatedToAmount` |
+    | Minimum amount | `minimumToAmount` |
+    | How the transfer works | `steps` and [fees](/routing/fees) |
+    | When the quote expires | `expiresAt` |
+
+    Keep the chosen route and its `id` for the next step.
 
     If you'd rather fix what arrives, send `toAmount` in place of `fromAmount`. See [Send and receive amounts](/routing/concepts/exact-amounts).
   </Step>

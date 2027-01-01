@@ -3,6 +3,8 @@ title: "Errors"
 description: "Use the error code to decide whether to retry or change the request."
 ---
 
+Check both the HTTP status and the response body. If a transfer may have started, [check its progress](/routing/guides/track-a-route) before retrying.
+
 ## The error shape
 
 Here's what you'll get if we can't find a path between two tokens.

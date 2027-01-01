@@ -7,15 +7,15 @@ description: "Follow a submitted route until the funds arrive."
 
 Once you've submitted, poll `GET /transaction/recovery/{routeId}?userAddress=...` for the route's execution state. It needs a [signed proof](/routing/guides/signed-proofs) of `userAddress` in `X-Identity-Auth`. You can reuse the same proof until it expires, at most 5 minutes after it was made.
 
-The route's `status` is one of:
+Use the route’s `status` to decide what to show next.
 
-| Status | Meaning |
-| --- | --- |
-| `pending` | Every step is still waiting to go out. |
-| `in_progress` | Steps are on their way and none has failed. |
-| `completed` | Every step is confirmed on chain, including any continuation. |
-| `partial_failure` | A step or continuation failed after another step went through. Funds may be on an intermediate chain. |
-| `failed` | A step failed before any went through. |
+| Status | What happened | What to do |
+| --- | --- | --- |
+| `pending` | No step has gone out yet. | Wait for an update. |
+| `in_progress` | At least one step is under way. | Keep tracking. Check for a [second signature](/routing/guides/continuations). |
+| `completed` | Every step is confirmed. | Show the receipt. |
+| `partial_failure` | A later step failed after an earlier one went through. | Locate the funds and [review recovery options](/routing/guides/stranded-funds). |
+| `failed` | A step failed before any went through. | Check the failure and recovery instructions before retrying. |
 
 ```mermaid
 stateDiagram-v2
@@ -57,7 +57,7 @@ Any open continuations are in `bridgeContinuations`. See [Finish a continuation]
 
 Once the route settles, `completion` tells you the outcome and whether we requested a refund of the routing fee. We keep it for 24 hours, so it can be null on an older route.
 
-We keep progress for 24 hours after the last update while a route is open, and for 30 days after it finishes.
+We keep progress for 24 hours after the last update for an ordinary open route and for 30 days after it finishes. A route waiting for a bridge continuation can stay available longer.
 
 ## Live updates
 
@@ -78,7 +78,7 @@ A cross-chain route often takes longer than 3 minutes, so after a `timeout`, kee
 
 To look up a single Cosmos transaction, send its `txHash` and `chainId` to `POST /transaction/status`. Send several at once in `transactions`. Other chains answer `unknown`.
 
-A transaction's `status` is `success`, `failed`, `not_found` or `unknown`. Hashes are 64 hex characters without `0x`.
+A transaction can return `success` or `failed`. If the result is `not_found` or `unknown`, check again before retrying. Neither confirms a failure. Use a 64-character hexadecimal hash without `0x`.
 
 ## When a step fails
 

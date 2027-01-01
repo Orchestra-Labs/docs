@@ -24,6 +24,8 @@ Aria keeps a single Bitcoin network. It starts on mainnet, and `switchNetwork()`
 
 ## Signing a PSBT
 
+Set `toSignInputs` to sign only the listed inputs. If you leave it out, Aria tries to sign every input. Each input you ask Aria to sign must belong to the wallet.
+
 ```javascript
 const { psbtHex: signed } = await window.aria.bitcoin.signPsbt(psbtHex, {
   autoFinalized: true,
@@ -31,7 +33,6 @@ const { psbtHex: signed } = await window.aria.bitcoin.signPsbt(psbtHex, {
 });
 ```
 
-- Leave out `toSignInputs` and Aria signs every input. Pass it and Aria only signs the inputs you listed, leaving the rest alone.
 - Every input Aria signs has to spend from the wallet's own address. If an `address` or `publicKey` in `toSignInputs` isn't the wallet's, Aria refuses it.
 - `autoFinalized: true` finalizes the inputs Aria signed and leaves the others for their owners.
 - An input can ask for a signature hash type, either in the PSBT or in `toSignInputs[].sighashTypes`.

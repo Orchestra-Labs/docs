@@ -16,7 +16,10 @@ description: "Choose a test network for your app and check the balances in your 
 
 The switch decides what the wallet shows: your testnet balances, chains and staking. Testnet coins never show a price.
 
-Your site doesn't need the switch. The injected providers reach testnet chains whichever way it's set, so you pick the network in your own code, the way you would on mainnet. WalletConnect is different: Aria approves the chains of whichever network the wallet's on, so switch to **Testnet** before you pair.
+| Connection | How to choose a test network |
+| --- | --- |
+| Browser provider | Set the network in your code. The wallet’s display setting does not restrict provider requests. |
+| WalletConnect | Switch Aria to **Testnet** before pairing. Aria approves chains for the selected network. |
 
 ## Networks
 

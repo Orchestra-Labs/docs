@@ -5,7 +5,7 @@ description: "Connect to Aria on Ethereum and the other EVM chains through EIP-6
 
 ## Overview
 
-Aria's Ethereum provider follows EIP-1193, so if your dApp was built for MetaMask or another Ethereum wallet, it works with Aria, and so do ethers.js, viem and web3.js. The provider sets `isAria: true`, and `isMetaMask: true` as well, for dApps that only look for MetaMask.
+Aria’s Ethereum provider follows EIP-1193. Use it with ethers.js, viem or web3.js. See [how to find Aria](/aria/developers/connect#find-aria) when several wallets are installed. The provider sets `isAria: true`, and `isMetaMask: true` as well, for dApps that only look for MetaMask.
 
 Aria announces itself through EIP-6963 as **Aria Wallet**, rdns `org.orchestralabs.aria`, whatever other wallets your users have installed. The same provider is always at `window.aria.ethereum`, and at `window.ethereum` when no other wallet holds it. Go with EIP-6963 if you can, because if your users have MetaMask or Trust installed, `window.ethereum` is usually theirs.
 

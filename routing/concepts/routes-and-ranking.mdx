@@ -22,6 +22,8 @@ If you'd rather get the faster routes first, send `"optimizationMode": "speed"`.
 
 `feeLevel` picks `low`, `average` or `high` gas pricing, and so how much gas each route sets aside. See [Request options and limits](/routing/reference/limits#fee-level).
 
+For example, suppose one route delivers 99 USDC after costs in five minutes. Another delivers 98 USDC in one minute. For the same spend, the first ranks higher by default. Choose speed to put the second first.
+
 ## Gas checks
 
 We check that your user's wallet can pay gas for every transaction it'll sign after the first. We read their balances on the source chain at `userAddress`, and on other chains where we know or can work out their address: from `userAddresses`, from `chainSigners`, or, on Cosmos chains, from a Cosmos sender's address. If you send `walletBalances`, we use those instead of reading the chains. We don't check a chain where we don't know the address. The route's `warnings` tell you how much gas it'll need there, and the build checks it.
