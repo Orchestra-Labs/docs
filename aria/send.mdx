@@ -13,16 +13,27 @@ description: "Use Send to pay someone and Deposit to find your own address."
 
 ## Send a different coin
 
-For example, you can pay in Bitcoin and have the recipient get ETH on Ethereum if a route is available. Choose BTC under **You send**. If you see **Use another coin**, turn it on. Choose ETH under **They get** and check that **Sending to** says Ethereum.
+Alex wants ETH on Ethereum. You have Bitcoin. If Aria finds a route, you can make the swap and pay Alex in one go.
 
-Check the amount the recipient should get before approving. If they need a specific amount, check whether the review shows an exact amount or a minimum.
+1. Enter Alex’s Ethereum address.
+2. Choose BTC under **You send**. If you see **Swap before sending**, turn it on.
+3. Choose ETH under **They get**. Check that **Sending to** says Ethereum.
+4. Enter an amount and select **Review send**. If Alex needs a specific amount, check whether the review shows an exact amount or a minimum.
+
+In this example, you spend **0.01 BTC** and Alex is expected to get **0.312 ETH**. Your quote and fees will vary.
+
+<img src="/images/aria/bitcoin-to-ethereum-send.png" width="360" alt="Aria’s Send screen with Swap before sending turned on. The sending network is Bitcoin and the receiving network is Ethereum." />
+
+New to Aria? [Install the app or browser extension](/aria/getting-started/installation).
 
 ## Which amount should I enter?
 
 Say you're sending ATOM on Cosmos Hub and the fee is 0.004 ATOM when you approve.
 
-- Enter 10 in **You send** and the recipient gets 9.996 ATOM.
-- Enter 10 in **They get** and you spend 10.004 ATOM.
+| Enter 10 in | You spend | They get |
+| --- | ---: | ---: |
+| **You send** | 10 ATOM | 9.996 ATOM |
+| **They get** | 10.004 ATOM | 10 ATOM |
 
 For this transfer, a change in the fee affects only the other amount. **Max** uses the balance on the sending network.
 
